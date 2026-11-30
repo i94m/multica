@@ -729,6 +729,72 @@ func (q *Queries) ListAgentSkillsByWorkspace(ctx context.Context, workspaceID pg
 	return items, nil
 }
 
+const listAllSkillsForAdmin = `-- name: ListAllSkillsForAdmin :many
+SELECT
+    s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision,
+    COALESCE(w.name, '') AS workspace_name,
+    COALESCE(u.name, '') AS creator_name,
+    COALESCE(u.email, '') AS creator_email
+FROM skill s
+LEFT JOIN workspace w ON w.id = s.workspace_id
+LEFT JOIN "user" u ON u.id = s.created_by
+ORDER BY s.workspace_id NULLS FIRST, lower(s.name)
+`
+
+type ListAllSkillsForAdminRow struct {
+	ID                   pgtype.UUID        `json:"id"`
+	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
+	Name                 string             `json:"name"`
+	Description          string             `json:"description"`
+	Content              string             `json:"content"`
+	Config               []byte             `json:"config"`
+	CreatedBy            pgtype.UUID        `json:"created_by"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	PluginInstallationID pgtype.UUID        `json:"plugin_installation_id"`
+	Revision             int64              `json:"revision"`
+	WorkspaceName        string             `json:"workspace_name"`
+	CreatorName          string             `json:"creator_name"`
+	CreatorEmail         string             `json:"creator_email"`
+}
+
+// Admin console read: every skill in the deployment, with its scope (a NULL
+// workspace means global), the owning workspace, and who added it.
+func (q *Queries) ListAllSkillsForAdmin(ctx context.Context) ([]ListAllSkillsForAdminRow, error) {
+	rows, err := q.db.Query(ctx, listAllSkillsForAdmin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllSkillsForAdminRow{}
+	for rows.Next() {
+		var i ListAllSkillsForAdminRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Description,
+			&i.Content,
+			&i.Config,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PluginInstallationID,
+			&i.Revision,
+			&i.WorkspaceName,
+			&i.CreatorName,
+			&i.CreatorEmail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGlobalSkillRoleGrants = `-- name: ListGlobalSkillRoleGrants :many
 SELECT ars.skill_id, r.name AS role_name
 FROM agent_role_skill ars

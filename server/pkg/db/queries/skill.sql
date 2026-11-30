@@ -402,3 +402,16 @@ JOIN agent_role r ON r.id = ars.role_id
 JOIN skill s ON s.id = ars.skill_id
 WHERE s.workspace_id IS NULL
 ORDER BY lower(r.name);
+
+-- name: ListAllSkillsForAdmin :many
+-- Admin console read: every skill in the deployment, with its scope (a NULL
+-- workspace means global), the owning workspace, and who added it.
+SELECT
+    s.*,
+    COALESCE(w.name, '') AS workspace_name,
+    COALESCE(u.name, '') AS creator_name,
+    COALESCE(u.email, '') AS creator_email
+FROM skill s
+LEFT JOIN workspace w ON w.id = s.workspace_id
+LEFT JOIN "user" u ON u.id = s.created_by
+ORDER BY s.workspace_id NULLS FIRST, lower(s.name);

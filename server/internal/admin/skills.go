@@ -17,10 +17,13 @@ import (
 // so a workspace owner cannot publish into every tenant by accident.
 
 type adminSkillResponse struct {
-	ID           string   `json:"id"`
-	Name         string   `json:"name"`
-	Description  string   `json:"description"`
-	Roles        []string `json:"roles"`
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	Description   string   `json:"description"`
+	Scope         string   `json:"scope"`
+	WorkspaceID   string   `json:"workspace_id"`
+	WorkspaceName string   `json:"workspace_name"`
+	Roles         []string `json:"roles"`
 	CreatorName  string   `json:"creator_name"`
 	CreatorEmail string   `json:"creator_email"`
 	CreatedAt    string   `json:"created_at"`
@@ -63,18 +66,21 @@ func promotedSkillToResponse(skill db.Skill) adminSkillResponse {
 		ID:          util.UUIDToString(skill.ID),
 		Name:        skill.Name,
 		Description: skill.Description,
+		Scope:       skillScopeResponse(skill.WorkspaceID.Valid),
+		WorkspaceID: util.UUIDToString(skill.WorkspaceID),
 		Roles:       []string{},
 		CreatedAt:   timestampString(skill.CreatedAt),
 		UpdatedAt:   timestampString(skill.UpdatedAt),
 	}
 }
 
-// ListGlobalSkillsPage lists the global pool with the roles that grant each
-// skill, so a demotion shows its impact before it happens.
-func (h *Handler) ListGlobalSkillsPage(w http.ResponseWriter, r *http.Request) {
-	skills, err := h.queries.ListGlobalSkillsForAdmin(r.Context())
+// ListAllSkillsPage lists every skill in the deployment: global ones first,
+// then each workspace's own. The console toggles scope from here, which is why
+// it needs the owning workspace name as well as the global pool.
+func (h *Handler) ListAllSkillsPage(w http.ResponseWriter, r *http.Request) {
+	skills, err := h.queries.ListAllSkillsForAdmin(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list global skills")
+		writeError(w, http.StatusInternalServerError, "failed to list skills")
 		return
 	}
 	grants, err := h.queries.ListGlobalSkillRoleGrants(r.Context())
@@ -87,11 +93,32 @@ func (h *Handler) ListGlobalSkillsPage(w http.ResponseWriter, r *http.Request) {
 		key := util.UUIDToString(grant.SkillID)
 		bySkill[key] = append(bySkill[key], grant.RoleName)
 	}
-	out := make([]adminSkillResponse, len(skills))
-	for i, skill := range skills {
-		out[i] = poolSkillToResponse(skill, bySkill[util.UUIDToString(skill.ID)])
+	out := make([]adminSkillResponse, 0, len(skills))
+	for _, row := range skills {
+		roles := bySkill[util.UUIDToString(row.ID)]
+		out = append(out, adminSkillResponse{
+			ID:            util.UUIDToString(row.ID),
+			Name:          row.Name,
+			Description:   row.Description,
+			Scope:         skillScopeResponse(row.WorkspaceID.Valid),
+			WorkspaceID:   util.UUIDToString(row.WorkspaceID),
+			WorkspaceName: row.WorkspaceName,
+			Roles:         roles,
+			CreatorName:   row.CreatorName,
+			CreatorEmail:  row.CreatorEmail,
+			CreatedAt:     timestampString(row.CreatedAt),
+			UpdatedAt:     timestampString(row.UpdatedAt),
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"skills": out})
+}
+
+// skillScopeResponse names a skill's scope the same way the product does.
+func skillScopeResponse(owned bool) string {
+	if owned {
+		return "workspace"
+	}
+	return "global"
 }
 
 // ListWorkspaceSkillsPage lists what one workspace owns, the pool a skill can

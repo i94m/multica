@@ -167,3 +167,32 @@ func TestDemoteSkillRejectsUnknownWorkspace(t *testing.T) {
 			`{"workspace_id":"00000000-0000-0000-0000-000000000000"}`)).
 		Want(http.StatusNotFound)
 }
+
+func TestListAllSkillsMarksGlobalAndWorkspaceScopes(t *testing.T) {
+	handler, fixture, workspaceID := newSkillsTest(t)
+	globalID := insertAdminSkill(t, fixture, "", "list-global-"+t.Name(), false)
+	workspaceSkillID := insertAdminSkill(t, fixture, workspaceID, "list-workspace-"+t.Name(), false)
+
+	var resp struct {
+		Skills []adminSkillResponse `json:"skills"`
+	}
+	testutil.Call(t, handler.ListAllSkillsPage, newAdminSkillRequest(t, "GET", "/api/admin/skills/all", "", "")).
+		Want(http.StatusOK).
+		JSON(&resp)
+
+	scopes := map[string]string{}
+	names := map[string]string{}
+	for _, skill := range resp.Skills {
+		scopes[skill.ID] = skill.Scope
+		names[skill.ID] = skill.WorkspaceName
+	}
+	if scopes[globalID] != "global" {
+		t.Fatalf("global skill scope = %q, want global", scopes[globalID])
+	}
+	if scopes[workspaceSkillID] != "workspace" {
+		t.Fatalf("workspace skill scope = %q, want workspace", scopes[workspaceSkillID])
+	}
+	if names[workspaceSkillID] == "" {
+		t.Fatalf("workspace skill carries no workspace name")
+	}
+}
