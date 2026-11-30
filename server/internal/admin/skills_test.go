@@ -173,12 +173,20 @@ func TestListAllSkillsMarksGlobalAndWorkspaceScopes(t *testing.T) {
 	globalID := insertAdminSkill(t, fixture, "", "list-global-"+t.Name(), false)
 	workspaceSkillID := insertAdminSkill(t, fixture, workspaceID, "list-workspace-"+t.Name(), false)
 
+	res := testutil.Call(t, handler.ListAllSkillsPage,
+		newAdminSkillRequest(t, "GET", "/api/admin/skills/all", "", "")).
+		Want(http.StatusOK)
+
+	// The console parses the list with a schema that requires an array; a nil
+	// slice would serialise as null and blank the whole page.
+	if body := res.Body.String(); strings.Contains(body, `"roles":null`) {
+		t.Fatalf("a row serialised roles as null: %s", body)
+	}
+
 	var resp struct {
 		Skills []adminSkillResponse `json:"skills"`
 	}
-	testutil.Call(t, handler.ListAllSkillsPage, newAdminSkillRequest(t, "GET", "/api/admin/skills/all", "", "")).
-		Want(http.StatusOK).
-		JSON(&resp)
+	res.JSON(&resp)
 
 	scopes := map[string]string{}
 	names := map[string]string{}

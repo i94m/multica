@@ -96,6 +96,11 @@ func (h *Handler) ListAllSkillsPage(w http.ResponseWriter, r *http.Request) {
 	out := make([]adminSkillResponse, 0, len(skills))
 	for _, row := range skills {
 		roles := bySkill[util.UUIDToString(row.ID)]
+		if roles == nil {
+			// Encoding a nil slice yields null, which drops the whole list on
+			// the client's schema. An empty array keeps the row renderable.
+			roles = []string{}
+		}
 		out = append(out, adminSkillResponse{
 			ID:            util.UUIDToString(row.ID),
 			Name:          row.Name,

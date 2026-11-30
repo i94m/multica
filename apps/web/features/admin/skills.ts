@@ -11,7 +11,8 @@ const skillSchema = z.object({
   scope: z.enum(["global", "workspace"]).default("workspace"),
   workspace_id: z.string().default(""),
   workspace_name: z.string().default(""),
-  roles: z.array(z.string()).default([]),
+  // Older servers may send null for "no roles"; treat it as empty.
+  roles: z.array(z.string()).nullish().transform((value) => value ?? []),
   creator_name: z.string().default(""),
   creator_email: z.string().default(""),
   created_at: z.string().default(""),
