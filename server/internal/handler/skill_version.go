@@ -66,7 +66,11 @@ type skillVersionRecord struct {
 // isVersionedSkill reports whether a skill keeps content history. Plugin
 // skills are owned by their plugin package, which carries its own version.
 func isVersionedSkill(skill db.Skill) bool {
-	return !skill.PluginInstallationID.Valid
+	// skill_version.workspace_id is NOT NULL, so a global skill (no workspace)
+	// carries no version history: snapshotting one would fail the insert and
+	// turn every edit into a 500. Plugin-provided skills are also unversioned
+	// because their installation owns the lifecycle.
+	return skill.WorkspaceID.Valid && !skill.PluginInstallationID.Valid
 }
 
 // ensureSkillVersionBaseline must run inside the write transaction, before

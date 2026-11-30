@@ -146,3 +146,32 @@ func assertSkillIDsAbsent(t *testing.T, skills []SkillSummaryResponse, wantID st
 		}
 	}
 }
+
+// A global skill has no version history (skill_version.workspace_id is NOT
+// NULL), so editing one must skip snapshotting instead of failing the insert.
+func TestUpdateGlobalSkillSucceedsWithoutVersionHistory(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+
+	skillID := insertHandlerTestGlobalSkill(t, "edit-global-"+t.Name(), "# before")
+	req := withURLParam(newRequest("PUT", "/api/skills/"+skillID, map[string]any{
+		"name":    "edited-global-" + t.Name(),
+		"content": "# after",
+	}), "id", skillID)
+
+	var resp SkillResponse
+	testutil.Call(t, testHandler.UpdateSkill, req).Want(http.StatusOK).JSON(&resp)
+	if resp.Name != "edited-global-"+t.Name() {
+		t.Fatalf("name = %q, want the edited name", resp.Name)
+	}
+
+	var versions int
+	if err := testPool.QueryRow(context.Background(),
+		`SELECT count(*) FROM skill_version WHERE skill_id = $1`, skillID).Scan(&versions); err != nil {
+		t.Fatalf("count skill versions: %v", err)
+	}
+	if versions != 0 {
+		t.Fatalf("global skill versions = %d, want none", versions)
+	}
+}
