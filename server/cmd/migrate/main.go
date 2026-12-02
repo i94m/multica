@@ -144,6 +144,7 @@ var concurrentIndexCleanups = map[string]string{
 	"9997_agent_role_global_name_index":                         "idx_agent_role_global_name",
 	"9999_skill_global_name_index":                              "idx_skill_global_name",
 	"999c_agent_role_skill_skill_index":                         "idx_agent_role_skill_skill",
+	"758_verification_code_lockout_email_idx":                   "uq_verification_code_lockout_email",
 	"753_agent_task_queue_doc_idx":                              "idx_agent_task_queue_doc",
 	"749_app_tool_call_quota_period_scope_idx":                  "uq_app_tool_call_quota_period_scope",
 	"751_app_tool_call_workspace_metered_idx":                   "idx_app_tool_call_workspace_metered",

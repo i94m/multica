@@ -17,14 +17,13 @@ func RegisterRoutes(
 	r chi.Router,
 	queries *db.Queries,
 	patCache *auth.PATCache,
-	cloudPAT *auth.CloudPATVerifier,
 	cfSigner *auth.CloudFrontSigner,
 ) {
 	h := &Handler{queries: queries}
 	cfg := ConfigFromEnv()
 
 	r.Group(func(r chi.Router) {
-		r.Use(middleware.Auth(queries, patCache, cloudPAT, cfSigner))
+		r.Use(middleware.Auth(queries, patCache, cfSigner))
 		r.Use(handler.RequireHumanActor)
 		r.Use(RequirePlatformAdmin(queries, cfg))
 
