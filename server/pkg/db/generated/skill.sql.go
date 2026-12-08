@@ -1194,6 +1194,7 @@ func (q *Queries) ListSkillRoleNamesByWorkspace(ctx context.Context, workspaceID
 }
 
 const listSkillSummariesByWorkspace = `-- name: ListSkillSummariesByWorkspace :many
+
 SELECT id, workspace_id, name, description, config, created_by, created_at, updated_at
 FROM skill
 WHERE workspace_id = $1 OR workspace_id IS NULL
@@ -1211,6 +1212,7 @@ type ListSkillSummariesByWorkspaceRow struct {
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
+// Skill CRUD
 // Same as ListSkillsByWorkspace but omits the SKILL.md `content` column. Used
 // by list endpoints (CLI table, web list page) where the body is never read;
 // shipping it everywhere blew up payload size on workspaces with many skills
@@ -1288,47 +1290,6 @@ func (q *Queries) ListSkillVersions(ctx context.Context, arg ListSkillVersionsPa
 			&i.RestoredFromVersion,
 			&i.CreatedBy,
 			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listSkillsByWorkspace = `-- name: ListSkillsByWorkspace :many
-
-SELECT id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision FROM skill
-WHERE workspace_id = $1 OR workspace_id IS NULL
-ORDER BY name ASC
-`
-
-// Skill CRUD
-// Global skills (workspace_id IS NULL) are visible from every workspace.
-func (q *Queries) ListSkillsByWorkspace(ctx context.Context, workspaceID pgtype.UUID) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listSkillsByWorkspace, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
 		); err != nil {
 			return nil, err
 		}
