@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/multica-ai/multica/server/internal/logger"
-	"github.com/multica-ai/multica/server/pkg/protocol"
 
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
@@ -200,7 +199,6 @@ func (h *Handler) RefreshSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	actorType, actorID := h.resolveActor(r, userID, workspaceID)
-	h.publish(protocol.EventSkillUpdated, uuidToString(skill.WorkspaceID), actorType, actorID, map[string]any{"skill": resp})
+	h.publishSkillUpdated(r, skill, resp.SkillResponse)
 	writeJSON(w, http.StatusOK, resp)
 }

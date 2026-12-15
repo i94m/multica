@@ -12,5 +12,5 @@ import (
 // realtime listener can broadcast them to every workspace.
 func (h *Handler) publishSkillUpdated(r *http.Request, skill db.Skill, resp SkillResponse) {
 	actorType, actorID := h.resolveActor(r, requestUserID(r), h.resolveWorkspaceID(r))
-	h.publish(protocol.EventSkillUpdated, uuidToString(skill.WorkspaceID), actorType, actorID, map[string]any{"skill": resp})
+	h.publish(protocol.EventSkillUpdated, uuidToString(skill.WorkspaceID), actorType, actorID, skillRealtimePayload(resp))
 }
