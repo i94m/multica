@@ -5,7 +5,8 @@
 -- by list endpoints (CLI table, web list page) where the body is never read;
 -- shipping it everywhere blew up payload size on workspaces with many skills
 -- and caused 15s CLI timeouts from high-latency regions (GH multica-ai/multica#2174).
-SELECT id, workspace_id, name, description, config, created_by, created_at, updated_at
+SELECT id, workspace_id, name, description, config, created_by, created_at, updated_at,
+       visibility, visible_to
 FROM skill
 WHERE workspace_id = $1 OR workspace_id IS NULL
 ORDER BY name ASC;
@@ -20,6 +21,10 @@ WHERE id = $1;
 SELECT * FROM skill
 WHERE id = $1 AND (workspace_id = $2 OR workspace_id IS NULL);
 
+-- name: GetSkillInWorkspace :one
+SELECT * FROM skill
+WHERE id = $1 AND workspace_id = $2;
+
 -- name: GetSkillByWorkspaceAndName :one
 -- Used by skill import and runtime-local skill discovery to reuse a workspace
 -- skill by name rather than violating UNIQUE(workspace_id, name).
@@ -27,9 +32,32 @@ SELECT * FROM skill
 WHERE workspace_id = $1 AND name = $2;
 
 -- name: CreateSkill :one
-INSERT INTO skill (workspace_id, name, description, content, config, created_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO skill (workspace_id, name, description, content, config, created_by, visibility, visible_to)
+VALUES ($1, $2, $3, $4, $5, $6, @visibility, @visible_to::uuid[])
 RETURNING *;
+
+-- name: UpdateSkillAccess :one
+-- Who may view the skill. Kept apart from UpdateSkill so content writes,
+-- imports, refreshes and version restores never touch it.
+UPDATE skill SET
+    visibility = @visibility,
+    visible_to = @visible_to::uuid[],
+    updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: RemoveUserFromSkillVisibleTo :exec
+-- A member leaving the workspace (or becoming a guest) loses every skill
+-- grant there, so a later re-invite does not restore it.
+UPDATE skill SET visible_to = array_remove(visible_to, @user_id::uuid)
+WHERE workspace_id = @workspace_id AND @user_id::uuid = ANY(visible_to);
+
+-- name: ListSkillAccessMemberIDs :many
+-- The non-guest members among user_ids; validates a visible_to list.
+SELECT user_id FROM member
+WHERE workspace_id = @workspace_id
+  AND user_id = ANY(@user_ids::uuid[])
+  AND role <> 'guest';
 
 -- name: UpdateSkill :one
 UPDATE skill SET
@@ -193,7 +221,8 @@ ORDER BY s.name ASC;
 -- skills appear only with a binding row and keep that row's enabled state.
 SELECT s.id, s.workspace_id, s.name, s.description, s.config, s.created_by, s.created_at, s.updated_at,
        CASE WHEN ars.skill_id IS NOT NULL THEN TRUE ELSE ask.enabled END::boolean AS enabled,
-       CASE WHEN ars.skill_id IS NOT NULL THEN 'role' ELSE 'agent' END::text AS source
+       CASE WHEN ars.skill_id IS NOT NULL THEN 'role' ELSE 'agent' END::text AS source,
+       s.visibility, s.visible_to
 FROM skill s
 LEFT JOIN agent_skill ask ON ask.skill_id = s.id AND ask.agent_id = $1
 LEFT JOIN agent a ON a.id = $1
@@ -233,8 +262,17 @@ WHERE agent_id = $1 AND skill_id = $2;
 DELETE FROM agent_skill
 WHERE agent_id = $1 AND skill_id = $2;
 
--- name: RemoveAllAgentSkills :exec
-DELETE FROM agent_skill WHERE agent_id = $1;
+-- name: RemoveAgentSkillsNotIn :exec
+-- Unbinds every skill not in keep_skill_ids. Bindings that stay are left
+-- untouched, so their enabled flag survives a full replace. A NULL list is
+-- treated as empty and removes everything.
+DELETE FROM agent_skill
+WHERE agent_id = @agent_id
+  AND skill_id <> ALL(COALESCE(sqlc.narg('keep_skill_ids')::uuid[], '{}'::uuid[]));
+
+-- name: ListAgentSkillIDs :many
+-- Every skill bound to the agent, enabled or not.
+SELECT skill_id FROM agent_skill WHERE agent_id = $1;
 
 -- Role-skill junction
 --
@@ -327,7 +365,8 @@ WHERE ask.agent_id = a.id
 -- have a binding row. Workspace skills keep the binding-row behaviour, and a
 -- role's skills reach every agent bound to that role.
 SELECT a.id AS agent_id, s.id, s.workspace_id, s.name, s.description,
-       CASE WHEN ars.skill_id IS NOT NULL THEN TRUE ELSE ask.enabled END::boolean AS enabled
+       CASE WHEN ars.skill_id IS NOT NULL THEN TRUE ELSE ask.enabled END::boolean AS enabled,
+       s.created_by, s.visibility, s.visible_to
 FROM agent a
 JOIN skill s ON EXISTS (
                  SELECT 1 FROM agent_skill bound

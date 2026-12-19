@@ -313,6 +313,8 @@
     "live_draft": "Configuración del agente",
     "live_draft_hint": "Puedes editar el borrador directamente.",
     "duplicate_env_notice": "Se copian las instrucciones, las skills y los argumentos de comando. Las variables de entorno, los servidores MCP y la config de runtime local de la máquina no.",
+    "duplicate_restricted_skills_notice_one": "No se copia {{count}} skill restringida porque no tienes acceso a ella.",
+    "duplicate_restricted_skills_notice_other": "No se copian {{count}} skills restringidas porque no tienes acceso a ellas.",
     "duplicate_runtime_reset_notice": "El runtime original no está disponible, así que esta copia se ejecuta en otro. El modelo, el nivel de razonamiento y la velocidad se limpiaron porque solo se aplican al runtime en el que se eligieron.",
     "create_and_add": "Crear y añadir al squad",
     "creating": "Creando agente…",
@@ -545,6 +547,8 @@
       "agent_disabled_badge": "Desactivado para el agente",
       "runtime_disabled_badge": "Desactivado en el runtime",
       "runtime_overridden_badge": "Sobreescrito por Multica",
+      "runtime_conflict_badge": "Conflicto de nombre",
+      "runtime_always_loaded_hint": "Antigravity carga estos servidores en cada ejecución y no se pueden desactivar aquí. Si un servidor de Multica tiene el mismo nombre que uno de ellos, la ejecución falla.",
       "workspace_title": "De la biblioteca del espacio de trabajo",
       "workspace_action_failed": "No se han podido actualizar los servidores MCP de este agente",
       "workspace_removed_toast": "Servidor MCP eliminado de este agente",
@@ -704,7 +708,8 @@
       "global_hint": "Se aplica automáticamente a todos los agentes",
       "global_notice": "Las skills globales se aplican automáticamente a todos los agentes y no se pueden desactivar aquí.",
       "role_badge": "Incluida en el rol",
-      "role_hint": "Incluida en el rol de este agente. Para cambiar este conjunto, cambia el rol en la consola de la plataforma."
+      "role_hint": "Incluida en el rol de este agente. Para cambiar este conjunto, cambia el rol en la consola de la plataforma.",
+      "restricted_hint": "Este agente la sigue usando, pero no tienes acceso."
     },
     "activity": {
       "status": {

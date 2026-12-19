@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search } from "@multica/ui/icons";
 import { SkillIcon } from "../../skills/lib/skill-icon";
+import { SkillRestrictedMarker } from "../../skills/components/skill-restricted-marker";
 import type { SkillSummary } from "@multica/core/types";
 import { Badge } from "@multica/ui/components/ui/badge";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
@@ -134,8 +135,9 @@ export function SkillPickerList({
                 />
                 <SkillIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-body font-medium">{skill.name}</span>
+                    <SkillRestrictedMarker skill={skill} />
                     {isGlobal && (
                       <Badge variant="outline" className="shrink-0">
                         {t(($) => $.tab_body.skills.global_badge)}

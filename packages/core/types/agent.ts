@@ -785,6 +785,11 @@ export interface AgentSkillSummary {
    * agent itself, or global. Older servers omit it.
    */
   source?: "role" | "agent" | "global";
+  /**
+   * The viewer can't open this skill: only its id and name are sent. The
+   * agent still uses it; whoever manages the agent can toggle or remove it.
+   */
+  restricted?: boolean;
 }
 
 /** Reusable role prompt. A global role is visible from every workspace. */
@@ -1087,7 +1092,19 @@ export interface SkillSummary {
   labels?: Label[];
   /** Roles that grant this skill, filled by the workspace skills list. */
   role_names?: string[];
+  /**
+   * Who can view the skill. The API schema defaults it to "workspace", and
+   * maps unknown values there too; optional only for hand-built values.
+   */
+  visibility?: SkillVisibility;
+  /**
+   * Members picked when `visibility` is "members". Never includes the
+   * creator; workspace owners and admins can view it regardless.
+   */
+  visible_to?: string[];
 }
+
+export type SkillVisibility = "workspace" | "members";
 
 export interface Skill extends SkillSummary {
   content: string;
@@ -1135,6 +1152,8 @@ export interface CreateSkillRequest {
   content?: string;
   config?: Record<string, unknown>;
   files?: { path: string; content: string }[];
+  visibility?: SkillVisibility;
+  visible_to?: string[];
 }
 
 /** Structured body of POST /api/skills/import when uploading an archive. */
@@ -1156,6 +1175,9 @@ export interface UpdateSkillRequest {
   content?: string;
   config?: Record<string, unknown>;
   files?: { path: string; content: string }[];
+  /** "workspace" clears `visible_to`. */
+  visibility?: SkillVisibility;
+  visible_to?: string[];
 }
 
 export interface SetAgentSkillsRequest {
@@ -1218,12 +1240,15 @@ export type RuntimeRateLimitWindowKind =
   | "weekly"
   | "weekly_opus"
   | "weekly_sonnet"
+  | "monthly"
   | "other";
 
 export type RuntimeRateLimitStatus = "allowed" | "warning" | "rejected" | "";
 
 export interface RuntimeRateLimitWindow {
   kind: RuntimeRateLimitWindowKind;
+  /** Optional provider-supplied bucket label (e.g. Antigravity pool or Copilot Premium). */
+  label?: string;
   /** 0-100; can run slightly past 100. Absent when the CLI did not say. */
   used_percent?: number;
   /** 0 when unknown. */
@@ -1242,6 +1267,10 @@ export interface RuntimeRateLimits {
 
 export interface RuntimeRateLimitsResponse {
   rate_limits: RuntimeRateLimits | null;
+}
+
+export interface WorkspaceRuntimeRateLimitsResponse {
+  rate_limits: Record<string, RuntimeRateLimits>;
 }
 
 // One (agent, provider, model) row of the "Cost by agent" tab on the runtime
