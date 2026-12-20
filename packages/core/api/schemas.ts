@@ -5044,9 +5044,6 @@ export const SkillFileSchema = z.object({
 export const SkillSummarySchema = z.object({
   id: z.string(),
   workspace_id: z.string(),
-  // Older backends have no global skills and omit this field entirely. The
-  // default keeps those responses parsing as ordinary workspace skills.
-  scope: z.enum(["workspace", "global"]).optional().default("workspace"),
   name: z.string(),
   description: z.string().optional().default(""),
   config: z.record(z.string(), z.unknown()).optional().default({}),
@@ -5058,8 +5055,6 @@ export const SkillSummarySchema = z.object({
   // whole skill (or the list it lives in). Older backends omit it; the
   // filter treats an empty array as "no labels".
   labels: z.array(LabelSchema).catch([]),
-  // Roles that grant this skill; filled by the workspace skills list.
-  role_names: z.array(z.string()).optional().default([]),
   // Older backends omit both; an unknown visibility reads as the default so
   // a newer server cannot hide a skill behind a value this client can't show.
   visibility: z.enum(["workspace", "members"]).catch("workspace"),
@@ -5069,7 +5064,6 @@ export const SkillSummarySchema = z.object({
 export const EMPTY_SKILL_SUMMARY: SkillSummary = {
   id: "",
   workspace_id: "",
-  scope: "workspace",
   name: "",
   description: "",
   config: {},

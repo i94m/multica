@@ -64,9 +64,7 @@
     "model": "模型",
     "created": "创建时间",
     "owner": "所有者",
-    "access": "访问权限",
-    "role": "角色",
-    "no_role": "未设置角色"
+    "access": "访问权限"
   },
   "row": {
     "you": "你",
@@ -169,9 +167,7 @@
     "rename_title": "重命名智能体",
     "rename_required": "名称必填",
     "description_placeholder": "这个智能体做什么？",
-    "cancel": "取消",
-    "save": "保存",
-    "section_role_instructions": "角色与指令"
+    "cancel": "取消"
   },
   "overview": {
     "attention_queued_other": "运行时不可用，当前有 {{count}} 次运行正在排队。"
@@ -706,11 +702,6 @@
       "add_dialog_confirm_other": "添加 {{count}} 个 skill",
       "add_dialog_cancel": "取消",
       "add_failed_toast": "添加 skill 失败",
-      "global_badge": "全局",
-      "global_hint": "自动应用于所有 agent",
-      "global_notice": "全局 skill 自动应用于所有 agent，无法在此单独关闭。",
-      "role_badge": "角色内置",
-      "role_hint": "由该智能体绑定的角色内置。要调整这组 Skills，请到平台管理后台修改角色。",
       "restricted_hint": "智能体仍会使用它，但你没有访问权限。"
     },
     "activity": {
@@ -1126,57 +1117,5 @@
     "partial_toast": "已更新 {{updated}} 个，{{failed}} 个失败。输入内容已保留，可以重试。",
     "unconfirmed_toast": "无法确认结果。重试前请先检查这些智能体的环境变量。",
     "apply_failed_toast": "更新环境变量失败"
-  },
-  "role_select": {
-    "label": "角色",
-    "hint": "选择角色后，每次运行会自动加载该角色对应的提示词。",
-    "none": "不使用角色",
-    "view_instructions": "查看角色提示词",
-    "no_instructions": "该角色没有提示词。",
-    "skills_label": "此角色赋予的 Skills",
-    "skills_empty": "此角色没有配置 Skills。",
-    "supplement_hint": "这里的提示词会追加在角色提示词之后，用于补充说明这个智能体的特殊要求。"
-  },
-  "roles": {
-    "title": "角色",
-    "tagline": "可被多个智能体复用的共享提示词。",
-    "new_role": "新建角色",
-    "loading": "正在加载角色...",
-    "empty_title": "还没有角色",
-    "empty_description": "创建一次角色，之后在每个智能体上选择即可。",
-    "create_title": "新建角色",
-    "edit_title": "编辑角色",
-    "name": "名称",
-    "name_placeholder": "例如：前端开发",
-    "scope": "范围",
-    "scope_workspace": "当前工作区",
-    "scope_global": "所有工作区",
-    "scope_hint": "全局角色在所有工作区可用；工作区角色仅当前工作区可用。",
-    "scope_change_warning": "保存后其他工作区将不再能看到此角色，相关智能体绑定也会被清除。",
-    "description": "描述",
-    "description_placeholder": "在角色选择器中显示的简短说明",
-    "instructions": "角色提示词",
-    "instructions_hint": "每次运行时会先加入这段提示词，再加入智能体自己的指令。",
-    "global_badge": "全局",
-    "agent_count": "{{count}} 个智能体使用此角色",
-    "edit": "编辑",
-    "delete": "删除",
-    "delete_title": "删除角色？",
-    "delete_description": "\"{{name}}\" 正被 {{count}} 个智能体使用。删除后它们会保留自己的指令，但不再继承此角色。",
-    "delete_confirm": "删除角色",
-    "saved": "角色已保存",
-    "deleted": "角色已删除",
-    "save_failed": "保存角色失败",
-    "delete_failed": "删除角色失败",
-    "name_required": "名称为必填项",
-    "cancel": "取消",
-    "save": "保存",
-    "saving": "保存中...",
-    "skills_button": "Skills",
-    "skills_dialog_title": "此角色下发的 Skills",
-    "skills_dialog_hint": "绑定此角色的所有智能体都会自动获得这些 Skills，无法在单个智能体上关闭。",
-    "skills_dialog_empty": "还没有可用的 Skills。",
-    "skills_saved": "角色 Skills 已保存",
-    "skills_save_failed": "无法保存角色 Skills"
   }
 }

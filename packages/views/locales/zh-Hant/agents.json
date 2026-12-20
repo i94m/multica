@@ -64,9 +64,7 @@
     "model": "模型",
     "created": "建立時間",
     "owner": "owner",
-    "access": "訪問權限",
-    "role": "角色",
-    "no_role": "未設定角色"
+    "access": "訪問權限"
   },
   "row": {
     "you": "你",
@@ -169,9 +167,7 @@
     "rename_title": "重新命名 AI 代理",
     "rename_required": "名稱必填",
     "description_placeholder": "這個 AI 代理做什麼？",
-    "cancel": "取消",
-    "save": "儲存",
-    "section_role_instructions": "角色與指令"
+    "cancel": "取消"
   },
   "overview": {
     "attention_queued_other": "執行時不可用，當前有 {{count}} 次執行正在排隊。"
@@ -706,11 +702,6 @@
       "add_dialog_confirm_other": "新增 {{count}} 個 skill",
       "add_dialog_cancel": "取消",
       "add_failed_toast": "新增 skill 失敗",
-      "global_badge": "全域",
-      "global_hint": "自動套用於所有智慧體",
-      "global_notice": "全域 skill 會自動套用於所有智慧體，無法在此個別關閉。",
-      "role_badge": "角色內建",
-      "role_hint": "由此智慧體綁定的角色內建。要調整這組技能，請到平台管理後台修改角色。",
       "restricted_hint": "AI 代理仍會使用它，但你沒有存取權限。"
     },
     "activity": {
@@ -1126,57 +1117,5 @@
     "partial_toast": "已更新 {{updated}} 個，{{failed}} 個失敗。輸入內容已保留，可以重試。",
     "unconfirmed_toast": "無法確認結果。重試前請先檢查這些 AI 代理的環境變數。",
     "apply_failed_toast": "更新環境變數失敗"
-  },
-  "role_select": {
-    "label": "角色",
-    "hint": "選擇角色後，每次執行會自動載入該角色對應的提示詞。",
-    "none": "不使用角色",
-    "view_instructions": "檢視角色提示詞",
-    "no_instructions": "此角色沒有提示詞。",
-    "skills_label": "此角色賦予的技能",
-    "skills_empty": "此角色沒有設定技能。",
-    "supplement_hint": "這裡的提示詞會附加在角色提示詞之後，用於補充說明這個智慧體的特殊要求。"
-  },
-  "roles": {
-    "title": "角色",
-    "tagline": "可供多個智慧體重複使用的共用提示詞。",
-    "new_role": "新增角色",
-    "loading": "正在載入角色…",
-    "empty_title": "尚無角色",
-    "empty_description": "建立一次角色，之後即可在任何智慧體上選用。",
-    "create_title": "新增角色",
-    "edit_title": "編輯角色",
-    "name": "名稱",
-    "name_placeholder": "例如：前端開發",
-    "scope": "範圍",
-    "scope_workspace": "目前工作區",
-    "scope_global": "所有工作區",
-    "scope_hint": "全域角色可在所有工作區使用；工作區角色僅限目前工作區使用。",
-    "scope_change_warning": "儲存後，其他工作區將不再看到此角色，相關智慧體繫結也會一併移除。",
-    "description": "說明",
-    "description_placeholder": "在角色選擇器中顯示的簡短說明",
-    "instructions": "角色提示詞",
-    "instructions_hint": "每次執行時，會先加入這段提示詞，再加入智慧體本身的指示。",
-    "global_badge": "全域",
-    "agent_count": "{{count}} 個智慧體使用此角色",
-    "edit": "編輯",
-    "delete": "刪除",
-    "delete_title": "刪除角色？",
-    "delete_description": "「{{name}}」正被 {{count}} 個智慧體使用。刪除後它們會保留自己的指示，但不再繼承此角色。",
-    "delete_confirm": "刪除角色",
-    "saved": "角色已儲存",
-    "deleted": "角色已刪除",
-    "save_failed": "無法儲存角色",
-    "delete_failed": "無法刪除角色",
-    "name_required": "名稱為必填",
-    "cancel": "取消",
-    "save": "儲存",
-    "saving": "儲存中…",
-    "skills_button": "技能",
-    "skills_dialog_title": "此角色下發的技能",
-    "skills_dialog_hint": "綁定此角色的所有智慧體都會自動取得這些技能，無法在單一智慧體上關閉。",
-    "skills_dialog_empty": "還沒有可用的技能。",
-    "skills_saved": "角色技能已儲存",
-    "skills_save_failed": "無法儲存角色技能"
   }
 }

@@ -75,9 +75,8 @@ type Agent struct {
 	// AES-256-GCM sealed custom_args JSON (agentsecret v1). Authoritative when non-NULL; custom_args then holds '[]'.
 	CustomArgsSealed []byte `json:"custom_args_sealed"`
 	// AES-256-GCM sealed mcp_config JSON (agentsecret v1). Authoritative when non-NULL; mcp_config then holds NULL.
-	McpConfigSealed       []byte      `json:"mcp_config_sealed"`
-	ToolDetailsVisibility string      `json:"tool_details_visibility"`
-	RoleID                pgtype.UUID `json:"role_id"`
+	McpConfigSealed       []byte `json:"mcp_config_sealed"`
+	ToolDetailsVisibility string `json:"tool_details_visibility"`
 }
 
 type AgentApp struct {
@@ -113,24 +112,6 @@ type AgentMcpServer struct {
 	AgentID   pgtype.UUID        `json:"agent_id"`
 	ServerID  pgtype.UUID        `json:"server_id"`
 	Enabled   bool               `json:"enabled"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-}
-
-type AgentRole struct {
-	ID           pgtype.UUID        `json:"id"`
-	WorkspaceID  pgtype.UUID        `json:"workspace_id"`
-	Name         string             `json:"name"`
-	Description  string             `json:"description"`
-	Instructions string             `json:"instructions"`
-	CreatedBy    pgtype.UUID        `json:"created_by"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-}
-
-type AgentRoleSkill struct {
-	RoleID    pgtype.UUID        `json:"role_id"`
-	SkillID   pgtype.UUID        `json:"skill_id"`
-	Position  int32              `json:"position"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
@@ -1871,12 +1852,6 @@ type PinnedItem struct {
 	ItemID      pgtype.UUID        `json:"item_id"`
 	Position    float64            `json:"position"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-}
-
-type PlatformAdmin struct {
-	UserID    pgtype.UUID        `json:"user_id"`
-	GrantedBy pgtype.UUID        `json:"granted_by"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type PluginHookSchedule struct {

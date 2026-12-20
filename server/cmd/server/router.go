@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/multica-ai/multica/server/internal/admin"
 	"github.com/multica-ai/multica/server/internal/agentsecret"
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/attachmentpreview"
@@ -2845,22 +2844,6 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			})
 
 			// Agents
-			// Reusable role prompts. Listing is member-visible; every write is
-			// gated to workspace owner/admin inside the handlers.
-			r.Route("/api/agent-roles", func(r chi.Router) {
-				r.Get("/", h.ListAgentRoles)
-				r.Post("/", h.CreateAgentRole)
-				r.Route("/{id}", func(r chi.Router) {
-					r.Put("/", h.UpdateAgentRole)
-					r.Delete("/", h.DeleteAgentRole)
-					// Skills a role grants to every agent bound to it. Listing
-					// follows role visibility; writing is gated in the handler
-					// (workspace owner/admin, or platform admin for global roles).
-					r.Get("/skills", h.ListAgentRoleSkills)
-					r.Put("/skills", h.SetAgentRoleSkills)
-				})
-			})
-
 			r.Get("/api/agent-avatars/suggestion", h.SuggestAgentAvatar)
 			r.Route("/api/agents", func(r chi.Router) {
 				r.Get("/", h.ListAgents)
@@ -3169,10 +3152,6 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			})
 		})
 	})
-
-	// Fork-local platform admin console. Self-contained: it mounts its own
-	// authenticated /api/admin subtree so upstream routes are untouched.
-	admin.RegisterRoutes(r, queries, patCache, cfSigner)
 
 	return r, h
 }

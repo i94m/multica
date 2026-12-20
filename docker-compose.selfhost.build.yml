@@ -1,35 +1,24 @@
 # Development override: build the backend/web images from the current checkout
 # instead of pulling the official GHCR images.
-#
-# Both builds use the self-host Dockerfiles rather than the upstream ones. They
-# are byte-for-byte the upstream build with BuildKit cache mounts added, so a
-# rebuild reuses the Go module/build caches and the pnpm store instead of
-# downloading dependencies again. See scripts/check-selfhost-dockerfiles.sh.
 
 services:
   backend:
     image: multica-backend:dev
     build:
       context: .
-      dockerfile: Dockerfile.selfhost
+      dockerfile: Dockerfile
       args:
         VERSION: ${VERSION:-dev}
         COMMIT: ${COMMIT:-unknown}
         DATE: ${DATE:-unknown}
-        # proxy.golang.org is unreachable on some self-host networks; the
-        # module download fails the build without a reachable proxy.
-        GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
 
   frontend:
     image: multica-web:dev
     build:
       context: .
-      dockerfile: Dockerfile.web.selfhost
+      dockerfile: Dockerfile.web
       args:
         NEXT_PUBLIC_APP_VERSION: dev
-        # Optional mirror for slow or filtered networks; empty keeps the
-        # registry from .npmrc and the lockfile.
-        NPM_REGISTRY: ${NPM_REGISTRY:-}
 
   collab:
     image: multica-collab:dev

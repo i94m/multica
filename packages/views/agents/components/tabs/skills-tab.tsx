@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Loader2,
   Lock,
@@ -159,14 +159,6 @@ export function SkillsTab({
 
   const runtimeSkills = runtimeQuery.data?.skills ?? [];
 
-  // Role-granted skills are global skills, and they read as the agent's built-in
-  // kit: list them before the ones the agent picked up on its own.
-  const orderedSkills = useMemo(() => {
-    const rank = (skill: (typeof agent.skills)[number]) =>
-      skill.scope === "global" ? 0 : 1;
-    return [...agent.skills].sort((a, b) => rank(a) - rank(b));
-  }, [agent.skills]);
-
   return (
     <div className="space-y-8">
 
@@ -194,12 +186,8 @@ export function SkillsTab({
           />
         ) : (
           <ul className="divide-y rounded-lg border bg-surface-raised/40">
-            {orderedSkills.map((skill) => {
+            {agent.skills.map((skill) => {
               const enabled = skill.enabled !== false;
-              const isGlobal = skill.scope === "global";
-              // Granted by the agent's role: mandatory, and maintained with the
-              // role rather than here.
-              const isRole = skill.source === "role";
               const busy = busyId === skill.id;
               return (
                 <li key={skill.id} className="flex items-center gap-3 p-3">
@@ -230,28 +218,8 @@ export function SkillsTab({
                         <SkillIcon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className={cn("block truncate text-body font-medium", !enabled && "text-muted-foreground")}>
-                            {skill.name}
-                          </span>
-                          {isRole && (
-                            <Badge
-                              variant="outline"
-                              className="shrink-0"
-                              title={t(($) => $.tab_body.skills.role_hint)}
-                            >
-                              {t(($) => $.tab_body.skills.role_badge)}
-                            </Badge>
-                          )}
-                          {isGlobal && !isRole && (
-                            <Badge
-                              variant="outline"
-                              className="shrink-0"
-                              title={t(($) => $.tab_body.skills.global_hint)}
-                            >
-                              {t(($) => $.tab_body.skills.global_badge)}
-                            </Badge>
-                          )}
+                        <span className={cn("block text-body font-medium", !enabled && "text-muted-foreground")}>
+                          {skill.name}
                         </span>
                         <span className="block truncate text-caption text-muted-foreground">
                           {skill.description || t(($) => $.tab_body.skills.no_description)}
@@ -259,7 +227,7 @@ export function SkillsTab({
                       </span>
                     </button>
                   )}
-                  {canEdit && !isGlobal && !isRole && (
+                  {canEdit && (
                     <>
                       {busy ? (
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
@@ -290,11 +258,6 @@ export function SkillsTab({
               );
             })}
           </ul>
-        )}
-        {agent.skills.some((skill) => skill.scope === "global") && (
-          <p className="text-caption leading-5 text-muted-foreground">
-            {t(($) => $.tab_body.skills.global_notice)}
-          </p>
         )}
       </CapabilitySection>
 

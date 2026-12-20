@@ -287,62 +287,6 @@ describe("SkillsTab", () => {
     expect(mockRemoveAgentSkill).not.toHaveBeenCalled();
   });
 
-  it("shows a global skill as read-only in the assignment list", async () => {
-    renderSkillsTab({
-      skills: [
-        {
-          id: "skill-global",
-          name: "Platform baseline",
-          description: "Applies to every agent",
-          scope: "global",
-          enabled: true,
-        },
-      ],
-    });
-
-    expect(await screen.findByText("Platform baseline")).toBeInTheDocument();
-    expect(screen.getByText("Global")).toBeInTheDocument();
-    expect(
-      screen.getByText(/cannot be turned off here/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("switch", { name: /Toggle Platform baseline/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Remove Platform baseline/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("lists role-granted skills first and marks them as built into the role", async () => {
-    renderSkillsTab({
-      skills: [
-        {
-          id: "skill-agent",
-          name: "Agent extra",
-          description: "Bound to this agent",
-          enabled: true,
-        },
-        {
-          id: "skill-role",
-          name: "Role baseline",
-          description: "Granted by the role",
-          scope: "global",
-          source: "role",
-          enabled: true,
-        },
-      ],
-    });
-
-    await screen.findByText("Role baseline");
-    expect(screen.getByText("Built into role")).toBeInTheDocument();
-    // Role skills are global rows, but only the role badge is shown for them.
-    expect(screen.queryByText("Global")).not.toBeInTheDocument();
-
-    const rows = screen.getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Role baseline");
-    expect(rows[1]).toHaveTextContent("Agent extra");
-  });
-
   it("shows inherited skills discovered from the assigned runtime", async () => {
     mockRuntimeCapabilities.mockResolvedValue({
       skills: [

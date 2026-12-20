@@ -27,23 +27,6 @@ func (q *Queries) AddAgentSkill(ctx context.Context, arg AddAgentSkillParams) er
 	return err
 }
 
-const addRoleSkill = `-- name: AddRoleSkill :exec
-INSERT INTO agent_role_skill (role_id, skill_id, position)
-VALUES ($1, $2, $3)
-ON CONFLICT (role_id, skill_id) DO UPDATE SET position = EXCLUDED.position
-`
-
-type AddRoleSkillParams struct {
-	RoleID   pgtype.UUID `json:"role_id"`
-	SkillID  pgtype.UUID `json:"skill_id"`
-	Position int32       `json:"position"`
-}
-
-func (q *Queries) AddRoleSkill(ctx context.Context, arg AddRoleSkillParams) error {
-	_, err := q.db.Exec(ctx, addRoleSkill, arg.RoleID, arg.SkillID, arg.Position)
-	return err
-}
-
 const createSkill = `-- name: CreateSkill :one
 INSERT INTO skill (workspace_id, name, description, content, config, created_by, visibility, visible_to)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid[])
@@ -159,64 +142,6 @@ func (q *Queries) CreateSkillVersion(ctx context.Context, arg CreateSkillVersion
 		&i.CreatedAt,
 	)
 	return i, err
-}
-
-const deleteAgentSkillBindingsForRole = `-- name: DeleteAgentSkillBindingsForRole :exec
-DELETE FROM agent_skill ask
-USING agent a
-WHERE ask.agent_id = a.id
-  AND a.role_id = $1
-  AND ask.skill_id = ANY($2::uuid[])
-`
-
-type DeleteAgentSkillBindingsForRoleParams struct {
-	RoleID   pgtype.UUID   `json:"role_id"`
-	SkillIds []pgtype.UUID `json:"skill_ids"`
-}
-
-// When a skill joins a role, its existing per-agent bindings under that role
-// become dead weight (role skills cannot be disabled, so the row would read
-// "disabled" while the skill still applies). Drop them so the UI and the run
-// agree.
-func (q *Queries) DeleteAgentSkillBindingsForRole(ctx context.Context, arg DeleteAgentSkillBindingsForRoleParams) error {
-	_, err := q.db.Exec(ctx, deleteAgentSkillBindingsForRole, arg.RoleID, arg.SkillIds)
-	return err
-}
-
-const deleteGlobalSkill = `-- name: DeleteGlobalSkill :exec
-DELETE FROM skill WHERE id = $1 AND workspace_id IS NULL
-`
-
-func (q *Queries) DeleteGlobalSkill(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteGlobalSkill, id)
-	return err
-}
-
-const deleteRoleSkillsByRole = `-- name: DeleteRoleSkillsByRole :exec
-DELETE FROM agent_role_skill WHERE role_id = $1
-`
-
-func (q *Queries) DeleteRoleSkillsByRole(ctx context.Context, roleID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRoleSkillsByRole, roleID)
-	return err
-}
-
-const deleteRoleSkillsBySkill = `-- name: DeleteRoleSkillsBySkill :exec
-DELETE FROM agent_role_skill WHERE skill_id = $1
-`
-
-func (q *Queries) DeleteRoleSkillsBySkill(ctx context.Context, skillID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRoleSkillsBySkill, skillID)
-	return err
-}
-
-const deleteRoleSkillsBySkills = `-- name: DeleteRoleSkillsBySkills :exec
-DELETE FROM agent_role_skill WHERE skill_id = ANY($1::uuid[])
-`
-
-func (q *Queries) DeleteRoleSkillsBySkills(ctx context.Context, skillIds []pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteRoleSkillsBySkills, skillIds)
-	return err
 }
 
 const deleteSkill = `-- name: DeleteSkill :exec
@@ -418,83 +343,6 @@ func (q *Queries) GetSkillVersion(ctx context.Context, arg GetSkillVersionParams
 	return i, err
 }
 
-const getSkillVisibleInWorkspace = `-- name: GetSkillVisibleInWorkspace :one
-SELECT id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to FROM skill
-WHERE id = $1 AND (workspace_id = $2 OR workspace_id IS NULL)
-`
-
-type GetSkillVisibleInWorkspaceParams struct {
-	ID          pgtype.UUID `json:"id"`
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-}
-
-// A skill is visible from a workspace when it belongs to that workspace or is
-// global (workspace_id IS NULL).
-func (q *Queries) GetSkillVisibleInWorkspace(ctx context.Context, arg GetSkillVisibleInWorkspaceParams) (Skill, error) {
-	row := q.db.QueryRow(ctx, getSkillVisibleInWorkspace, arg.ID, arg.WorkspaceID)
-	var i Skill
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.Name,
-		&i.Description,
-		&i.Content,
-		&i.Config,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.PluginInstallationID,
-		&i.Revision,
-		&i.Visibility,
-		&i.VisibleTo,
-	)
-	return i, err
-}
-
-const listAgentBoundSkills = `-- name: ListAgentBoundSkills :many
-SELECT s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to FROM skill s
-JOIN agent_skill ask ON ask.skill_id = s.id
-WHERE ask.agent_id = $1
-  AND ask.enabled = TRUE
-ORDER BY s.name ASC
-`
-
-// The agent layer only: rows the agent enabled for itself. Global skills are
-// NOT included here — they are their own (lowest) layer.
-func (q *Queries) ListAgentBoundSkills(ctx context.Context, agentID pgtype.UUID) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listAgentBoundSkills, agentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listAgentSkillIDs = `-- name: ListAgentSkillIDs :many
 SELECT skill_id FROM agent_skill WHERE agent_id = $1
 `
@@ -521,20 +369,12 @@ func (q *Queries) ListAgentSkillIDs(ctx context.Context, agentID pgtype.UUID) ([
 }
 
 const listAgentSkillNamesByAgentIDs = `-- name: ListAgentSkillNamesByAgentIDs :many
-SELECT agents.agent_id::uuid AS agent_id, s.name
-FROM unnest($1::uuid[]) AS agents(agent_id)
-JOIN skill s ON EXISTS (
-                 SELECT 1 FROM agent_skill ask
-                 WHERE ask.agent_id = agents.agent_id
-                   AND ask.skill_id = s.id
-                   AND ask.enabled = TRUE
-             )
-             OR EXISTS (
-                 SELECT 1 FROM agent a
-                 JOIN agent_role_skill ars ON ars.role_id = a.role_id
-                 WHERE a.id = agents.agent_id AND ars.skill_id = s.id
-             )
-ORDER BY agents.agent_id, s.name ASC
+SELECT ask.agent_id, s.name
+FROM agent_skill ask
+JOIN skill s ON s.id = ask.skill_id
+WHERE ask.agent_id = ANY($1::uuid[])
+  AND ask.enabled = TRUE
+ORDER BY ask.agent_id, s.name ASC
 `
 
 type ListAgentSkillNamesByAgentIDsRow struct {
@@ -542,8 +382,6 @@ type ListAgentSkillNamesByAgentIDsRow struct {
 	Name    string      `json:"name"`
 }
 
-// Global skills apply to every agent, so the roster segment must list them even
-// when an agent has no binding row at all.
 func (q *Queries) ListAgentSkillNamesByAgentIDs(ctx context.Context, agentIds []pgtype.UUID) ([]ListAgentSkillNamesByAgentIDsRow, error) {
 	rows, err := q.db.Query(ctx, listAgentSkillNamesByAgentIDs, agentIds)
 	if err != nil {
@@ -565,15 +403,11 @@ func (q *Queries) ListAgentSkillNamesByAgentIDs(ctx context.Context, agentIds []
 }
 
 const listAgentSkillSummaries = `-- name: ListAgentSkillSummaries :many
-SELECT s.id, s.workspace_id, s.name, s.description, s.config, s.created_by, s.created_at, s.updated_at,
-       CASE WHEN ars.skill_id IS NOT NULL THEN TRUE ELSE ask.enabled END::boolean AS enabled,
-       CASE WHEN ars.skill_id IS NOT NULL THEN 'role' ELSE 'agent' END::text AS source,
+SELECT s.id, s.workspace_id, s.name, s.description, s.config, s.created_by, s.created_at, s.updated_at, ask.enabled,
        s.visibility, s.visible_to
 FROM skill s
-LEFT JOIN agent_skill ask ON ask.skill_id = s.id AND ask.agent_id = $1
-LEFT JOIN agent a ON a.id = $1
-LEFT JOIN agent_role_skill ars ON ars.skill_id = s.id AND ars.role_id = a.role_id
-WHERE ask.agent_id IS NOT NULL OR ars.skill_id IS NOT NULL
+JOIN agent_skill ask ON ask.skill_id = s.id
+WHERE ask.agent_id = $1
 ORDER BY s.name ASC
 `
 
@@ -587,17 +421,12 @@ type ListAgentSkillSummariesRow struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	Enabled     bool               `json:"enabled"`
-	Source      string             `json:"source"`
 	Visibility  string             `json:"visibility"`
 	VisibleTo   []pgtype.UUID      `json:"visible_to"`
 }
 
 // Summary variant for the agent skills list endpoint — omits `content` for
 // the same reason as ListSkillSummariesByWorkspace.
-//
-// Global skills are listed for every agent and always report enabled: they
-// are applied automatically and cannot be disabled per agent. Workspace
-// skills appear only with a binding row and keep that row's enabled state.
 func (q *Queries) ListAgentSkillSummaries(ctx context.Context, agentID pgtype.UUID) ([]ListAgentSkillSummariesRow, error) {
 	rows, err := q.db.Query(ctx, listAgentSkillSummaries, agentID)
 	if err != nil {
@@ -617,7 +446,6 @@ func (q *Queries) ListAgentSkillSummaries(ctx context.Context, agentID pgtype.UU
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Enabled,
-			&i.Source,
 			&i.Visibility,
 			&i.VisibleTo,
 		); err != nil {
@@ -634,24 +462,12 @@ func (q *Queries) ListAgentSkillSummaries(ctx context.Context, agentID pgtype.UU
 const listAgentSkills = `-- name: ListAgentSkills :many
 
 SELECT s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to FROM skill s
-WHERE EXISTS (
-        SELECT 1 FROM agent_skill ask
-        WHERE ask.agent_id = $1
-          AND ask.skill_id = s.id
-          AND ask.enabled = TRUE
-    )
-   OR EXISTS (
-        SELECT 1 FROM agent a
-        JOIN agent_role_skill ars ON ars.role_id = a.role_id
-        WHERE a.id = $1 AND ars.skill_id = s.id
-    )
+JOIN agent_skill ask ON ask.skill_id = s.id
+WHERE ask.agent_id = $1 AND ask.enabled = TRUE
 ORDER BY s.name ASC
 `
 
 // Agent-Skill junction
-// Deprecated union kept for callers outside the claim path. Global skills are
-// no longer applied automatically; an agent acquires a skill through its role
-// or through an enabled binding of its own.
 func (q *Queries) ListAgentSkills(ctx context.Context, agentID pgtype.UUID) ([]Skill, error) {
 	rows, err := q.db.Query(ctx, listAgentSkills, agentID)
 	if err != nil {
@@ -688,20 +504,10 @@ func (q *Queries) ListAgentSkills(ctx context.Context, agentID pgtype.UUID) ([]S
 
 const listAgentSkillsByIDs = `-- name: ListAgentSkillsByIDs :many
 SELECT s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to FROM skill s
-WHERE s.id = ANY($2::uuid[])
-  AND (
-      EXISTS (
-          SELECT 1 FROM agent_skill ask
-          WHERE ask.agent_id = $1
-            AND ask.skill_id = s.id
-            AND ask.enabled = TRUE
-      )
-      OR EXISTS (
-          SELECT 1 FROM agent a
-          JOIN agent_role_skill ars ON ars.role_id = a.role_id
-          WHERE a.id = $1 AND ars.skill_id = s.id
-      )
-  )
+JOIN agent_skill ask ON ask.skill_id = s.id
+WHERE ask.agent_id = $1
+  AND ask.enabled = TRUE
+  AND s.id = ANY($2::uuid[])
 ORDER BY s.name ASC
 `
 
@@ -710,12 +516,12 @@ type ListAgentSkillsByIDsParams struct {
 	SkillIds []pgtype.UUID `json:"skill_ids"`
 }
 
-// Scoped variant of ListAgentSkills: the same effective-skill predicate,
-// narrowed to a set of requested skill IDs. The skill-bundle resolve path asks
-// for one skill per request, so loading the agent's whole set there costs a
-// full read and hash of every skill on every request. The predicate is also
-// the authorization: an ID that is neither global nor enabled for this agent
-// returns no row, which the caller reports as not-found.
+// Scoped variant of ListAgentSkills: the same junction predicate, narrowed to
+// a set of requested skill IDs. The skill-bundle resolve path asks for one
+// skill per request, so loading the agent's whole set there costs a full read
+// and hash of every skill on every request. The junction predicate is also the
+// authorization: an ID the agent does not have enabled simply returns no row,
+// which the caller reports as not-found.
 func (q *Queries) ListAgentSkillsByIDs(ctx context.Context, arg ListAgentSkillsByIDsParams) ([]Skill, error) {
 	rows, err := q.db.Query(ctx, listAgentSkillsByIDs, arg.AgentID, arg.SkillIds)
 	if err != nil {
@@ -751,28 +557,17 @@ func (q *Queries) ListAgentSkillsByIDs(ctx context.Context, arg ListAgentSkillsB
 }
 
 const listAgentSkillsByWorkspace = `-- name: ListAgentSkillsByWorkspace :many
-SELECT a.id AS agent_id, s.id, s.workspace_id, s.name, s.description,
-       CASE WHEN ars.skill_id IS NOT NULL THEN TRUE ELSE ask.enabled END::boolean AS enabled,
+SELECT ask.agent_id, s.id, s.name, s.description, ask.enabled,
        s.created_by, s.visibility, s.visible_to
-FROM agent a
-JOIN skill s ON EXISTS (
-                 SELECT 1 FROM agent_skill bound
-                 WHERE bound.agent_id = a.id AND bound.skill_id = s.id
-             )
-             OR EXISTS (
-                 SELECT 1 FROM agent_role_skill ars
-                 WHERE ars.role_id = a.role_id AND ars.skill_id = s.id
-             )
-LEFT JOIN agent_skill ask ON ask.agent_id = a.id AND ask.skill_id = s.id
-LEFT JOIN agent_role_skill ars ON ars.role_id = a.role_id AND ars.skill_id = s.id
-WHERE a.workspace_id = $1
+FROM agent_skill ask
+JOIN skill s ON s.id = ask.skill_id
+WHERE s.workspace_id = $1
 ORDER BY s.name ASC
 `
 
 type ListAgentSkillsByWorkspaceRow struct {
 	AgentID     pgtype.UUID   `json:"agent_id"`
 	ID          pgtype.UUID   `json:"id"`
-	WorkspaceID pgtype.UUID   `json:"workspace_id"`
 	Name        string        `json:"name"`
 	Description string        `json:"description"`
 	Enabled     bool          `json:"enabled"`
@@ -781,10 +576,6 @@ type ListAgentSkillsByWorkspaceRow struct {
 	VisibleTo   []pgtype.UUID `json:"visible_to"`
 }
 
-// Batch agent-list read. Global skills apply to every agent in the workspace,
-// so they are emitted once per agent instead of only for agents that happen to
-// have a binding row. Workspace skills keep the binding-row behaviour, and a
-// role's skills reach every agent bound to that role.
 func (q *Queries) ListAgentSkillsByWorkspace(ctx context.Context, workspaceID pgtype.UUID) ([]ListAgentSkillsByWorkspaceRow, error) {
 	rows, err := q.db.Query(ctx, listAgentSkillsByWorkspace, workspaceID)
 	if err != nil {
@@ -797,317 +588,10 @@ func (q *Queries) ListAgentSkillsByWorkspace(ctx context.Context, workspaceID pg
 		if err := rows.Scan(
 			&i.AgentID,
 			&i.ID,
-			&i.WorkspaceID,
 			&i.Name,
 			&i.Description,
 			&i.Enabled,
 			&i.CreatedBy,
-			&i.Visibility,
-			&i.VisibleTo,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listAllSkillsForAdmin = `-- name: ListAllSkillsForAdmin :many
-SELECT
-    s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to,
-    COALESCE(w.name, '') AS workspace_name,
-    COALESCE(u.name, '') AS creator_name,
-    COALESCE(u.email, '') AS creator_email
-FROM skill s
-LEFT JOIN workspace w ON w.id = s.workspace_id
-LEFT JOIN "user" u ON u.id = s.created_by
-ORDER BY s.workspace_id NULLS FIRST, lower(s.name)
-`
-
-type ListAllSkillsForAdminRow struct {
-	ID                   pgtype.UUID        `json:"id"`
-	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
-	Name                 string             `json:"name"`
-	Description          string             `json:"description"`
-	Content              string             `json:"content"`
-	Config               []byte             `json:"config"`
-	CreatedBy            pgtype.UUID        `json:"created_by"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	PluginInstallationID pgtype.UUID        `json:"plugin_installation_id"`
-	Revision             int64              `json:"revision"`
-	Visibility           string             `json:"visibility"`
-	VisibleTo            []pgtype.UUID      `json:"visible_to"`
-	WorkspaceName        string             `json:"workspace_name"`
-	CreatorName          string             `json:"creator_name"`
-	CreatorEmail         string             `json:"creator_email"`
-}
-
-// Admin console read: every skill in the deployment, with its scope (a NULL
-// workspace means global), the owning workspace, and who added it.
-func (q *Queries) ListAllSkillsForAdmin(ctx context.Context) ([]ListAllSkillsForAdminRow, error) {
-	rows, err := q.db.Query(ctx, listAllSkillsForAdmin)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAllSkillsForAdminRow{}
-	for rows.Next() {
-		var i ListAllSkillsForAdminRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-			&i.WorkspaceName,
-			&i.CreatorName,
-			&i.CreatorEmail,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listGlobalSkillRoleGrants = `-- name: ListGlobalSkillRoleGrants :many
-SELECT ars.skill_id, r.name AS role_name
-FROM agent_role_skill ars
-JOIN agent_role r ON r.id = ars.role_id
-JOIN skill s ON s.id = ars.skill_id
-WHERE s.workspace_id IS NULL
-ORDER BY lower(r.name)
-`
-
-type ListGlobalSkillRoleGrantsRow struct {
-	SkillID  pgtype.UUID `json:"skill_id"`
-	RoleName string      `json:"role_name"`
-}
-
-// Admin console read: which roles grant each global skill, so the pool page
-// can show impact before a skill is demoted back to a workspace.
-func (q *Queries) ListGlobalSkillRoleGrants(ctx context.Context) ([]ListGlobalSkillRoleGrantsRow, error) {
-	rows, err := q.db.Query(ctx, listGlobalSkillRoleGrants)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListGlobalSkillRoleGrantsRow{}
-	for rows.Next() {
-		var i ListGlobalSkillRoleGrantsRow
-		if err := rows.Scan(&i.SkillID, &i.RoleName); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listGlobalSkills = `-- name: ListGlobalSkills :many
-SELECT id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to FROM skill
-WHERE workspace_id IS NULL
-ORDER BY name ASC
-`
-
-func (q *Queries) ListGlobalSkills(ctx context.Context) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listGlobalSkills)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listGlobalSkillsForAdmin = `-- name: ListGlobalSkillsForAdmin :many
-
-SELECT
-    s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to,
-    COALESCE(u.name, '') AS creator_name,
-    COALESCE(u.email, '') AS creator_email
-FROM skill s
-LEFT JOIN "user" u ON u.id = s.created_by
-WHERE s.workspace_id IS NULL
-ORDER BY lower(s.name)
-`
-
-type ListGlobalSkillsForAdminRow struct {
-	ID                   pgtype.UUID        `json:"id"`
-	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
-	Name                 string             `json:"name"`
-	Description          string             `json:"description"`
-	Content              string             `json:"content"`
-	Config               []byte             `json:"config"`
-	CreatedBy            pgtype.UUID        `json:"created_by"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	PluginInstallationID pgtype.UUID        `json:"plugin_installation_id"`
-	Revision             int64              `json:"revision"`
-	Visibility           string             `json:"visibility"`
-	VisibleTo            []pgtype.UUID      `json:"visible_to"`
-	CreatorName          string             `json:"creator_name"`
-	CreatorEmail         string             `json:"creator_email"`
-}
-
-// Role-skill junction
-//
-// A role is an agent's job definition; its skills are inherited by every agent
-// bound to that role and cannot be disabled per agent. See agent_role_skill.
-// Admin console read: the skill pool roles may draw from. Only global skills
-// are eligible (a workspace-owned skill must not ride a role into another
-// tenant), so this is the whole picker. The creator is joined for the console
-// list, which shows who added each skill.
-func (q *Queries) ListGlobalSkillsForAdmin(ctx context.Context) ([]ListGlobalSkillsForAdminRow, error) {
-	rows, err := q.db.Query(ctx, listGlobalSkillsForAdmin)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListGlobalSkillsForAdminRow{}
-	for rows.Next() {
-		var i ListGlobalSkillsForAdminRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-			&i.CreatorName,
-			&i.CreatorEmail,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listRoleSkills = `-- name: ListRoleSkills :many
-SELECT s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to FROM skill s
-JOIN agent_role_skill ars ON ars.skill_id = s.id
-WHERE ars.role_id = $1
-ORDER BY ars.position ASC, s.name ASC
-`
-
-func (q *Queries) ListRoleSkills(ctx context.Context, roleID pgtype.UUID) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listRoleSkills, roleID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listRoleSkillsByAgent = `-- name: ListRoleSkillsByAgent :many
-SELECT s.id, s.workspace_id, s.name, s.description, s.content, s.config, s.created_by, s.created_at, s.updated_at, s.plugin_installation_id, s.revision, s.visibility, s.visible_to FROM skill s
-JOIN agent_role_skill ars ON ars.skill_id = s.id
-JOIN agent a ON a.role_id = ars.role_id
-WHERE a.id = $1
-ORDER BY s.name ASC
-`
-
-// The role layer of an agent's effective skill set, resolved through
-// agent.role_id. Names are returned as-is; claim-time merging applies the
-// role > agent > global precedence and dedupes by name.
-func (q *Queries) ListRoleSkillsByAgent(ctx context.Context, id pgtype.UUID) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listRoleSkillsByAgent, id)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
 			&i.Visibility,
 			&i.VisibleTo,
 		); err != nil {
@@ -1289,49 +773,12 @@ func (q *Queries) ListSkillFilesBySkillIDs(ctx context.Context, skillIds []pgtyp
 	return items, nil
 }
 
-const listSkillRoleNamesByWorkspace = `-- name: ListSkillRoleNamesByWorkspace :many
-SELECT ars.skill_id, r.name
-FROM agent_role_skill ars
-JOIN agent_role r ON r.id = ars.role_id
-JOIN skill s ON s.id = ars.skill_id
-WHERE s.workspace_id = $1 OR s.workspace_id IS NULL
-ORDER BY r.name ASC
-`
-
-type ListSkillRoleNamesByWorkspaceRow struct {
-	SkillID pgtype.UUID `json:"skill_id"`
-	Name    string      `json:"name"`
-}
-
-// Which roles grant each skill visible in this workspace, for the skills list's
-// role column. Roles are platform-level, so every role that carries the skill
-// is reported; the workspace filter only limits which skills are asked about.
-func (q *Queries) ListSkillRoleNamesByWorkspace(ctx context.Context, workspaceID pgtype.UUID) ([]ListSkillRoleNamesByWorkspaceRow, error) {
-	rows, err := q.db.Query(ctx, listSkillRoleNamesByWorkspace, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListSkillRoleNamesByWorkspaceRow{}
-	for rows.Next() {
-		var i ListSkillRoleNamesByWorkspaceRow
-		if err := rows.Scan(&i.SkillID, &i.Name); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listSkillSummariesByWorkspace = `-- name: ListSkillSummariesByWorkspace :many
 
 SELECT id, workspace_id, name, description, config, created_by, created_at, updated_at,
        visibility, visible_to
 FROM skill
-WHERE workspace_id = $1 OR workspace_id IS NULL
+WHERE workspace_id = $1
 ORDER BY name ASC
 `
 
@@ -1439,48 +886,6 @@ func (q *Queries) ListSkillVersions(ctx context.Context, arg ListSkillVersionsPa
 	return items, nil
 }
 
-const listWorkspaceSkillsForAdmin = `-- name: ListWorkspaceSkillsForAdmin :many
-SELECT id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to FROM skill
-WHERE workspace_id = $1
-ORDER BY lower(name)
-`
-
-// Admin console read: skills a workspace owns, so the console can promote one
-// to the global pool. Global skills are excluded — they are already there.
-func (q *Queries) ListWorkspaceSkillsForAdmin(ctx context.Context, workspaceID pgtype.UUID) ([]Skill, error) {
-	rows, err := q.db.Query(ctx, listWorkspaceSkillsForAdmin, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Skill{}
-	for rows.Next() {
-		var i Skill
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.Name,
-			&i.Description,
-			&i.Content,
-			&i.Config,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PluginInstallationID,
-			&i.Revision,
-			&i.Visibility,
-			&i.VisibleTo,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const lockSkillForVersioning = `-- name: LockSkillForVersioning :one
 
 SELECT id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to FROM skill WHERE id = $1 FOR UPDATE
@@ -1493,78 +898,6 @@ SELECT id, workspace_id, name, description, content, config, created_by, created
 // lock makes the base_revision check and the write that follows atomic.
 func (q *Queries) LockSkillForVersioning(ctx context.Context, id pgtype.UUID) (Skill, error) {
 	row := q.db.QueryRow(ctx, lockSkillForVersioning, id)
-	var i Skill
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.Name,
-		&i.Description,
-		&i.Content,
-		&i.Config,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.PluginInstallationID,
-		&i.Revision,
-		&i.Visibility,
-		&i.VisibleTo,
-	)
-	return i, err
-}
-
-const moveSkillToWorkspace = `-- name: MoveSkillToWorkspace :one
-UPDATE skill SET
-    workspace_id = $2,
-    updated_at = now()
-WHERE id = $1 AND workspace_id IS NULL
-RETURNING id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to
-`
-
-type MoveSkillToWorkspaceParams struct {
-	ID          pgtype.UUID `json:"id"`
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-}
-
-// Demotion targets one workspace at a time; the caller chooses the current
-// workspace. The NULL predicate prevents moving a workspace-owned skill.
-func (q *Queries) MoveSkillToWorkspace(ctx context.Context, arg MoveSkillToWorkspaceParams) (Skill, error) {
-	row := q.db.QueryRow(ctx, moveSkillToWorkspace, arg.ID, arg.WorkspaceID)
-	var i Skill
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.Name,
-		&i.Description,
-		&i.Content,
-		&i.Config,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.PluginInstallationID,
-		&i.Revision,
-		&i.Visibility,
-		&i.VisibleTo,
-	)
-	return i, err
-}
-
-const promoteSkillToGlobal = `-- name: PromoteSkillToGlobal :one
-UPDATE skill SET
-    workspace_id = NULL,
-    updated_at = now()
-WHERE id = $1 AND workspace_id = $2
-RETURNING id, workspace_id, name, description, content, config, created_by, created_at, updated_at, plugin_installation_id, revision, visibility, visible_to
-`
-
-type PromoteSkillToGlobalParams struct {
-	ID          pgtype.UUID `json:"id"`
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-}
-
-// The explicit workspace predicate makes promotion a no-op for a row that is
-// already global or moved between workspaces.
-func (q *Queries) PromoteSkillToGlobal(ctx context.Context, arg PromoteSkillToGlobalParams) (Skill, error) {
-	row := q.db.QueryRow(ctx, promoteSkillToGlobal, arg.ID, arg.WorkspaceID)
 	var i Skill
 	err := row.Scan(
 		&i.ID,

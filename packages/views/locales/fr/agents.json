@@ -65,9 +65,7 @@
     "model": "Modèle",
     "created": "Création",
     "owner": "Propriétaire",
-    "access": "Accès",
-    "role": "Rôle",
-    "no_role": "Aucun rôle"
+    "access": "Accès"
   },
   "row": {
     "you": "Vous",
@@ -177,9 +175,7 @@
     "rename_title": "Renommer l'agent",
     "rename_required": "Le nom est obligatoire",
     "description_placeholder": "Que fait cet agent ?",
-    "cancel": "Annuler",
-    "save": "Enregistrer",
-    "section_role_instructions": "Rôle et instructions"
+    "cancel": "Annuler"
   },
   "overview": {
     "attention_queued_one": "{{count}} exécution est en attente car le runtime est indisponible.",
@@ -729,11 +725,6 @@
       "add_dialog_confirm_other": "Ajouter {{count}} skills",
       "add_dialog_cancel": "Annuler",
       "add_failed_toast": "Échec de l'ajout du skill",
-      "global_badge": "Global",
-      "global_hint": "S'applique automatiquement à tous les agents",
-      "global_notice": "Les skills globaux s'appliquent automatiquement à tous les agents et ne peuvent pas être désactivés ici.",
-      "role_badge": "Intégré au rôle",
-      "role_hint": "Intégré au rôle de cet agent. Modifiez le rôle dans la console d'administration.",
       "restricted_hint": "Cet agent l'utilise toujours, mais vous n'y avez pas accès."
     },
     "activity": {
@@ -1167,57 +1158,5 @@
     "partial_toast": "Mis à jour : {{updated}} ; en échec : {{failed}}. Votre saisie est conservée pour réessayer.",
     "unconfirmed_toast": "Impossible de confirmer le résultat. Vérifiez les variables d'environnement des agents avant de réessayer.",
     "apply_failed_toast": "Échec de la mise à jour des variables d'environnement"
-  },
-  "role_select": {
-    "label": "Rôle",
-    "hint": "La sélection d’un rôle charge automatiquement son prompt à chaque exécution.",
-    "none": "Aucun rôle",
-    "view_instructions": "Voir les instructions du rôle",
-    "no_instructions": "Ce rôle n’a pas d’instructions.",
-    "skills_label": "Compétences accordées par ce rôle",
-    "skills_empty": "Ce rôle n'accorde aucune compétence.",
-    "supplement_hint": "Votre prompt est ajouté après celui du rôle — utilisez-le pour les spécificités de cet agent."
-  },
-  "roles": {
-    "title": "Rôles",
-    "tagline": "Des prompts partagés réutilisables par plusieurs agents.",
-    "new_role": "Nouveau rôle",
-    "loading": "Chargement des rôles…",
-    "empty_title": "Aucun rôle",
-    "empty_description": "Créez un rôle une fois, puis sélectionnez-le sur chaque agent.",
-    "create_title": "Nouveau rôle",
-    "edit_title": "Modifier le rôle",
-    "name": "Nom",
-    "name_placeholder": "ex. Développeur frontend",
-    "scope": "Portée",
-    "scope_workspace": "Cet espace de travail",
-    "scope_global": "Tous les espaces",
-    "scope_hint": "Les rôles globaux sont disponibles dans tous les espaces de travail. Les rôles d’espace ne sont disponibles qu’ici.",
-    "scope_change_warning": "Enregistrer retirera ce rôle des autres espaces de travail, y compris les liaisons d’agents.",
-    "description": "Description",
-    "description_placeholder": "Résumé court affiché dans le sélecteur de rôle",
-    "instructions": "Instructions du rôle",
-    "instructions_hint": "Ces instructions sont ajoutées avant celles de l’agent à chaque exécution.",
-    "global_badge": "Global",
-    "agent_count": "{{count}} agents utilisent ce rôle",
-    "edit": "Modifier",
-    "delete": "Supprimer",
-    "delete_title": "Supprimer le rôle ?",
-    "delete_description": "« {{name}} » est utilisé par {{count}} agents. Ils conservent leurs propres instructions et n’hériteront plus de ce rôle.",
-    "delete_confirm": "Supprimer le rôle",
-    "saved": "Rôle enregistré",
-    "deleted": "Rôle supprimé",
-    "save_failed": "Impossible d’enregistrer le rôle",
-    "delete_failed": "Impossible de supprimer le rôle",
-    "name_required": "Le nom est obligatoire",
-    "cancel": "Annuler",
-    "save": "Enregistrer",
-    "saving": "Enregistrement…",
-    "skills_button": "Compétences",
-    "skills_dialog_title": "Compétences accordées par ce rôle",
-    "skills_dialog_hint": "Tous les agents liés à ce rôle les reçoivent automatiquement. Elles ne peuvent pas être désactivées par agent.",
-    "skills_dialog_empty": "Aucune compétence disponible.",
-    "skills_saved": "Compétences du rôle enregistrées",
-    "skills_save_failed": "Impossible d'enregistrer les compétences du rôle"
   }
 }

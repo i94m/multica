@@ -140,10 +140,6 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // they are still pending: a fresh self-hosted install, which is exactly where an
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
-	"9996_agent_role_workspace_name_index":                      "idx_agent_role_workspace_name",
-	"9997_agent_role_global_name_index":                         "idx_agent_role_global_name",
-	"9999_skill_global_name_index":                              "idx_skill_global_name",
-	"999c_agent_role_skill_skill_index":                         "idx_agent_role_skill_skill",
 	"857_comment_delivery_obligation_agent_idx":                 "idx_comment_delivery_obligation_agent",
 	"856_comment_delivery_obligation_workspace_issue_idx":       "idx_comment_delivery_obligation_workspace_issue",
 	"851_runtime_rate_limit_workspace_idx":                      "idx_runtime_rate_limit_workspace_id",
@@ -279,10 +275,6 @@ var concurrentIndexCleanups = map[string]string{
 	"602_wecom_install_session_request_idx":                     "idx_wecom_install_session_request",
 	"601_wecom_install_session_due_idx":                         "idx_wecom_install_session_due",
 	"594_agent_task_process_cleanup_index":                      "idx_agent_task_queue_process_cleanup",
-	"9002_admin_workspace_created_index":                        "idx_admin_workspace_created",
-	"9003_admin_agent_created_index":                            "idx_admin_agent_created",
-	"9004_admin_task_created_index":                             "idx_admin_task_created",
-	"9005_admin_runtime_created_index":                          "idx_admin_runtime_created",
 	"563_search_index_change_changed_at_index":                  "idx_search_index_change_changed_at",
 	"562_search_index_change_workspace_index":                   "idx_search_index_change_workspace_xid",
 	"552_agent_task_history_page_index":                         "idx_agent_task_queue_history_page",

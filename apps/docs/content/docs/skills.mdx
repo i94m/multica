@@ -83,7 +83,7 @@ When creating or editing a skill, each file, including `SKILL.md`, must be at mo
 
 ## Attaching to an agent
 
-After creating or importing a skill, add it to specific agents so they can load it automatically: choose **Add to agent** on the skill page, or open the agent's **Skills** tab and click **Add skill**. The agent decides when to load an attached skill from its description. Global skills are the exception: they apply automatically. You can also type `$` in a chat message or issue comment to pick any workspace skill you can view and mount it for that single run without attaching it permanently (subject to both your and the run's access permissions).
+After creating or importing a skill, add it to specific agents so they can load it automatically: choose **Add to agent** on the skill page, or open the agent's **Skills** tab and click **Add skill**. The agent decides when to load an attached skill from its description. You can also type `$` in a chat message or issue comment to pick any workspace skill you can view and mount it for that single run without attaching it permanently (subject to both your and the run's access permissions).
 
 Select the skill from the `$` menu so the message includes its link. Typing the name as plain text won’t attach it. In issue descriptions, docs, and autopilot runbooks, skill links are references only.
 
@@ -95,12 +95,6 @@ Select the skill from the `$` menu so the message includes its link. Typing the 
 - edits take effect from subsequent runs and don't change runs already in progress.
 
 Only members who can modify the agent can add, remove, or disable its skills.
-
-## Global skills
-
-The global pool is managed in the platform console (**Admin → Skills**), not from a workspace skill page. A platform admin picks a workspace and promotes one of its skills into the pool; every workspace then sees it, and it applies to every agent automatically — there is nothing to attach or toggle per agent. Roles can grant global skills, so an agent bound to such a role inherits them too. Any member can use a global skill.
-
-To stop sharing a skill, move it back to a workspace in **Admin → Skills**. It becomes a normal skill of the workspace you pick, and only then can it be edited or deleted. Global skills do not use workspace labels.
 
 ## Workspace skills and repository skills
 

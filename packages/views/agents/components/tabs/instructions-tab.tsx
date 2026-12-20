@@ -8,8 +8,6 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { ReadonlyContent } from "../../../editor/readonly-content";
 import { useT } from "../../../i18n";
 import { SettingsViewTabs } from "../../../settings/components/settings-layout";
-import { AgentRoleSelect } from "../agent-role-select";
-import { RoleSkillsPreview } from "../role-skills-preview";
 
 type EditorMode = "write" | "preview";
 
@@ -19,25 +17,19 @@ export function InstructionsTab({
   onDirtyChange,
 }: {
   agent: Agent;
-  onSave: (updates: { instructions: string; role_id?: string | null }) => Promise<void>;
+  onSave: (updates: { instructions: string }) => Promise<void>;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t } = useT("agents");
   const [value, setValue] = useState(agent.instructions ?? "");
-  const [roleId, setRoleId] = useState(agent.role_id ?? "");
   const [mode, setMode] = useState<EditorMode>("write");
   const [saving, setSaving] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const persisted = agent.instructions ?? "";
-  const persistedRoleId = agent.role_id ?? "";
-  const persistedRef = useRef({
-    agentId: agent.id,
-    instructions: persisted,
-    roleId: persistedRoleId,
-  });
-  const localRef = useRef({ instructions: value, roleId });
-  localRef.current = { instructions: value, roleId };
-  const isDirty = value !== persisted || roleId !== persistedRoleId;
+  const persistedRef = useRef({ agentId: agent.id, instructions: persisted });
+  const localRef = useRef(value);
+  localRef.current = value;
+  const isDirty = value !== persisted;
 
   // A system agent's prompt has two halves: the product half ships with the
   // backend and updates on deploy, so it is shown read-only; the editable
@@ -61,25 +53,15 @@ export function InstructionsTab({
     // state, so keep the submitted value available for retry on failure.
     if (!switchingAgents && saving) return;
 
-    const local = localRef.current;
-    const wasLocallyDirty =
-      local.instructions !== previous.instructions ||
-      local.roleId !== previous.roleId;
-    persistedRef.current = {
-      agentId: agent.id,
-      instructions: persisted,
-      roleId: persistedRoleId,
-    };
+    const wasLocallyDirty = localRef.current !== previous.instructions;
+    persistedRef.current = { agentId: agent.id, instructions: persisted };
     if (
       switchingAgents ||
-      (!wasLocallyDirty &&
-        (previous.instructions !== persisted ||
-          previous.roleId !== persistedRoleId))
+      (!wasLocallyDirty && previous.instructions !== persisted)
     ) {
       setValue(persisted);
-      setRoleId(persistedRoleId);
     }
-  }, [agent.id, persisted, persistedRoleId, saving]);
+  }, [agent.id, persisted, saving]);
 
   // Report dirty state up so the parent can guard tab switches.
   useEffect(() => {
@@ -89,7 +71,7 @@ export function InstructionsTab({
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSave({ instructions: value, role_id: roleId || null });
+      await onSave({ instructions: value });
     } catch {
       // toast handled by parent
     } finally {
@@ -133,31 +115,6 @@ export function InstructionsTab({
           )}
         </div>
       )}
-
-      {!hasSystemLayer ? (
-        <div className="max-w-md space-y-2">
-          <label
-            htmlFor={`agent-role-${agent.id}`}
-            className="text-body font-medium"
-          >
-            {t(($) => $.role_select.label)}
-          </label>
-          <AgentRoleSelect
-            id={`agent-role-${agent.id}`}
-            value={roleId}
-            onChange={(next) => setRoleId(next ?? "")}
-          />
-          {roleId ? (
-            <RoleSkillsPreview roleId={roleId} />
-          ) : null}
-        </div>
-      ) : null}
-
-      {!hasSystemLayer && roleId ? (
-        <p className="max-w-2xl text-pretty text-caption leading-5 text-muted-foreground">
-          {t(($) => $.role_select.supplement_hint)}
-        </p>
-      ) : null}
 
       {/* No overflow clipping on the card: the footer is sticky inside the
           page's scroll container, so Save stays reachable on a long prompt. */}
@@ -225,10 +182,7 @@ export function InstructionsTab({
                 size="sm"
                 variant="ghost"
                 disabled={saving}
-                onClick={() => {
-                  setValue(persisted);
-                  setRoleId(persistedRoleId);
-                }}
+                onClick={() => setValue(persisted)}
               >
                 {t(($) => $.tab_body.common.discard)}
               </Button>

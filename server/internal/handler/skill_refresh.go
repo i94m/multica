@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/multica-ai/multica/server/internal/logger"
+	"github.com/multica-ai/multica/server/pkg/protocol"
 
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
@@ -129,9 +130,8 @@ func (h *Handler) RefreshSkill(w http.ResponseWriter, r *http.Request) {
 
 	// Permission before any upstream fetch, so a forbidden caller cannot burn
 	// the 45s fetch budget. Mirrors canManageSkill, keeping the member row to
-	// re-check permission inside the overwrite transaction. Global skills use
-	// the current workspace for this check because they have no owner.
-	workspaceID := h.resolveWorkspaceID(r)
+	// re-check permission inside the overwrite transaction.
+	workspaceID := uuidToString(skill.WorkspaceID)
 	member, ok := h.requireWorkspaceRole(w, r, workspaceID, "skill not found", "owner", "admin", "member")
 	if !ok {
 		return
@@ -191,7 +191,7 @@ func (h *Handler) RefreshSkill(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, errSkillOverwriteForbidden):
 			writeError(w, http.StatusForbidden, "only the skill creator or a workspace admin can update this skill from its source")
 		case errors.Is(err, errSkillOverwriteNameConflict):
-			writeError(w, http.StatusConflict, "a skill named \""+newName+"\" already exists")
+			writeError(w, http.StatusConflict, "a skill named \""+newName+"\" already exists in this workspace")
 		default:
 			slog.Warn("update skill from source failed", append(logger.RequestAttrs(r), "error", err)...)
 			writeError(w, http.StatusInternalServerError, "failed to update skill from source")
@@ -199,6 +199,7 @@ func (h *Handler) RefreshSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.publishSkillUpdated(r, skill, resp.SkillResponse)
+	actorType, actorID := h.resolveActor(r, userID, workspaceID)
+	h.publishSkillChanged(protocol.EventSkillUpdated, workspaceID, actorType, actorID, resp.SkillResponse)
 	writeJSON(w, http.StatusOK, resp)
 }

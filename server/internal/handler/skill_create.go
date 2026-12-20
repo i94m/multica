@@ -183,7 +183,7 @@ func (h *Handler) overwriteSkillWithFiles(ctx context.Context, input skillOverwr
 
 	qtx := h.Queries.WithTx(tx)
 
-	existing, err := qtx.GetSkillVisibleInWorkspace(ctx, db.GetSkillVisibleInWorkspaceParams{
+	existing, err := qtx.GetSkillInWorkspace(ctx, db.GetSkillInWorkspaceParams{
 		ID:          input.TargetSkillID,
 		WorkspaceID: input.WorkspaceID,
 	})

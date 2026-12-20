@@ -83,7 +83,7 @@ Lors de la création ou de la modification d'un skill, chaque fichier, y compris
 
 ## Rattacher un skill à un agent
 
-Après sa création ou son import, ajoutez un skill à des agents précis pour qu'ils puissent le charger automatiquement : choisissez **Ajouter à un agent** sur la page du skill, ou ouvrez l'onglet **Skills** de l'agent et cliquez sur **Ajouter un skill**. L'agent s'appuie sur la description du skill pour décider quand le charger. Les skills globaux font exception : ils s'appliquent automatiquement. Vous pouvez aussi saisir `$` dans un message de discussion ou un commentaire de tâche pour choisir un skill d'espace de travail auquel vous avez accès et le monter temporairement pour cette seule exécution, sans le rattacher durablement (sous réserve de vos autorisations et de celles de l'exécution).
+Après sa création ou son import, ajoutez un skill à des agents précis pour qu'ils puissent le charger automatiquement : choisissez **Ajouter à un agent** sur la page du skill, ou ouvrez l'onglet **Skills** de l'agent et cliquez sur **Ajouter un skill**. L'agent s'appuie sur la description du skill pour décider quand le charger. Vous pouvez aussi saisir `$` dans un message de discussion ou un commentaire de tâche pour choisir un skill d'espace de travail auquel vous avez accès et le monter temporairement pour cette seule exécution, sans le rattacher durablement (sous réserve de vos autorisations et de celles de l'exécution).
 
 Choisissez le skill dans le menu `$` pour insérer son lien dans le message. Saisir son nom en texte brut ne suffit pas. Dans la description d’une tâche, un document ou la procédure d’une automatisation, le lien sert uniquement de référence.
 
@@ -95,12 +95,6 @@ Choisissez le skill dans le menu `$` pour insérer son lien dans le message. Sai
 - les modifications s'appliquent aux exécutions suivantes et ne changent pas les exécutions déjà en cours.
 
 Seuls les membres autorisés à modifier l'agent peuvent ajouter, retirer ou désactiver ses skills.
-
-## Skills globaux
-
-Le pool global se gère dans la console d'administration de la plateforme (**Administration → Skills**), plus depuis la page d'un skill. Un administrateur de plateforme choisit un espace de travail et promeut l'un de ses skills dans le pool : tous les espaces de travail le voient alors, et il s'applique automatiquement à tous les agents — il n'y a rien à ajouter ni à activer par agent. Un rôle peut aussi accorder des skills globaux, et les agents liés à ce rôle les héritent. Tous les membres peuvent utiliser un skill global.
-
-Pour arrêter le partage, ramenez le skill dans un espace de travail depuis **Administration → Skills**. Il devient un skill normal de l'espace de travail choisi, et c'est seulement ensuite qu'il peut être modifié ou supprimé. Les skills globaux ne prennent pas en charge les labels d'espace de travail.
 
 ## Skills de l'espace de travail et skills du dépôt
 

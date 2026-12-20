@@ -1,1 +1,0 @@
-DROP INDEX CONCURRENTLY IF EXISTS idx_skill_global_name;

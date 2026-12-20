@@ -64,9 +64,7 @@
     "model": "モデル",
     "created": "作成日時",
     "owner": "オーナー",
-    "access": "アクセス",
-    "role": "ロール",
-    "no_role": "未設定"
+    "access": "アクセス"
   },
   "row": {
     "you": "あなた",
@@ -169,9 +167,7 @@
     "rename_title": "エージェント名を変更",
     "rename_required": "名前は必須です",
     "description_placeholder": "このエージェントは何をしますか？",
-    "cancel": "キャンセル",
-    "save": "保存",
-    "section_role_instructions": "ロールと指示"
+    "cancel": "キャンセル"
   },
   "overview": {
     "attention_queued_other": "ランタイムが利用できないため、{{count}}件の実行が待機中です。"
@@ -563,11 +559,6 @@
       "add_dialog_confirm_other": "スキル {{count}} 件を追加",
       "add_dialog_cancel": "キャンセル",
       "add_failed_toast": "スキルを追加できませんでした",
-      "global_badge": "グローバル",
-      "global_hint": "すべてのエージェントに自動適用されます",
-      "global_notice": "グローバルスキルはすべてのエージェントに自動適用され、ここでは無効にできません。",
-      "role_badge": "ロール内蔵",
-      "role_hint": "このエージェントのロールに内蔵されています。変更するにはプラットフォーム管理画面でロールを編集してください。",
       "restricted_hint": "このエージェントは引き続き使いますが、あなたにはアクセス権がありません。"
     },
     "activity": {
@@ -1126,57 +1117,5 @@
     "partial_toast": "{{updated}} 件を更新、{{failed}} 件は失敗しました。入力は残っているので再試行できます。",
     "unconfirmed_toast": "結果を確認できませんでした。再試行する前に agent の環境変数を確認してください。",
     "apply_failed_toast": "環境変数を更新できませんでした"
-  },
-  "role_select": {
-    "label": "ロール",
-    "hint": "ロールを選択すると、毎回そのロールの指示が自動で読み込まれます。",
-    "none": "ロールなし",
-    "view_instructions": "ロールの指示を表示",
-    "no_instructions": "このロールには指示がありません。",
-    "skills_label": "このロールが付与するスキル",
-    "skills_empty": "このロールにはスキルが設定されていません。",
-    "supplement_hint": "ここのプロンプトはロールのプロンプトの後に追加されます。このエージェント固有の補足に使ってください。"
-  },
-  "roles": {
-    "title": "ロール",
-    "tagline": "複数のエージェントで再利用できる共有プロンプト。",
-    "new_role": "新しいロール",
-    "loading": "ロールを読み込み中…",
-    "empty_title": "ロールがありません",
-    "empty_description": "ロールを一度作成し、各エージェントで選択します。",
-    "create_title": "新しいロール",
-    "edit_title": "ロールを編集",
-    "name": "名前",
-    "name_placeholder": "例：フロントエンド開発者",
-    "scope": "範囲",
-    "scope_workspace": "このワークスペース",
-    "scope_global": "すべてのワークスペース",
-    "scope_hint": "グローバルロールはすべてのワークスペースで利用できます。ワークスペースロールはこのワークスペース専用です。",
-    "scope_change_warning": "保存すると他のワークスペースからこのロールが見えなくなり、エージェントの紐付けも解除されます。",
-    "description": "説明",
-    "description_placeholder": "ロール選択に表示される短い説明",
-    "instructions": "ロール指示",
-    "instructions_hint": "この指示は毎回エージェント自身の指示より前に追加されます。",
-    "global_badge": "グローバル",
-    "agent_count": "{{count}} 個のエージェントが使用",
-    "edit": "編集",
-    "delete": "削除",
-    "delete_title": "ロールを削除しますか？",
-    "delete_description": "「{{name}}」は {{count}} 個のエージェントが使用しています。削除後も各自の指示は残りますが、このロールは継承されません。",
-    "delete_confirm": "ロールを削除",
-    "saved": "ロールを保存しました",
-    "deleted": "ロールを削除しました",
-    "save_failed": "ロールを保存できませんでした",
-    "delete_failed": "ロールを削除できませんでした",
-    "name_required": "名前は必須です",
-    "cancel": "キャンセル",
-    "save": "保存",
-    "saving": "保存中…",
-    "skills_button": "スキル",
-    "skills_dialog_title": "このロールが付与するスキル",
-    "skills_dialog_hint": "このロールに割り当てられたすべてのエージェントが自動的に取得します。エージェント単位では無効にできません。",
-    "skills_dialog_empty": "利用できるスキルはまだありません。",
-    "skills_saved": "ロールのスキルを保存しました",
-    "skills_save_failed": "ロールのスキルを保存できませんでした"
   }
 }

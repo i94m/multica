@@ -85,7 +85,6 @@ const WORKSPACE_ROUTES: readonly RoutePattern[] = [
   ["docs", "folders", ":id"],
   ["skills"],
   ["skills", ":id"],
-  ["roles"],
   ["apps"],
   ["apps", ":id"],
   ["settings"],

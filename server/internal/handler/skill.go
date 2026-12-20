@@ -57,11 +57,8 @@ func sanitizeNullBytesPtr(s *string) *string {
 // --- Response structs ---
 
 type SkillResponse struct {
-	ID          string `json:"id"`
-	WorkspaceID string `json:"workspace_id"`
-	// Scope is "workspace" for a normal skill and "global" for a skill with no
-	// owning workspace. Derived from WorkspaceID so the two cannot disagree.
-	Scope       string  `json:"scope"`
+	ID          string  `json:"id"`
+	WorkspaceID string  `json:"workspace_id"`
 	Name        string  `json:"name"`
 	Description string  `json:"description"`
 	Content     string  `json:"content"`
@@ -82,10 +79,8 @@ type SkillResponse struct {
 // links (GH multica-ai/multica#2174). Detail endpoints still return the full
 // SkillResponse with content.
 type SkillSummaryResponse struct {
-	ID          string `json:"id"`
-	WorkspaceID string `json:"workspace_id"`
-	// Scope is "workspace" or "global"; see SkillResponse.Scope.
-	Scope       string   `json:"scope"`
+	ID          string   `json:"id"`
+	WorkspaceID string   `json:"workspace_id"`
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Config      any      `json:"config"`
@@ -105,10 +100,6 @@ type SkillSummaryResponse struct {
 	// always sets a non-nil slice (empty when none). Other summary
 	// producers leave this nil so the field is omitted.
 	Labels *[]LabelResponse `json:"labels,omitempty"`
-	// RoleNames lists the roles that grant this skill, filled by ListSkills so
-	// the skills table can show the association without an N+1 lookup. Empty
-	// (omitted) when no role carries the skill.
-	RoleNames []string `json:"role_names,omitempty"`
 }
 
 // AgentSkillSummary is the still-narrower shape used for skills embedded in
@@ -118,14 +109,9 @@ type SkillSummaryResponse struct {
 // SkillSummaryResponse for callers that need the source/origin info.
 type AgentSkillSummary struct {
 	ID          string `json:"id"`
-	Scope       string `json:"scope"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Enabled     bool   `json:"enabled"`
-	// Source says why the agent has this skill: "role" (granted by the role it
-	// is bound to, always enabled), "agent" (bound to this agent), or "global".
-	// Empty on surfaces that do not resolve the layers.
-	Source string `json:"source,omitempty"`
 	// Restricted marks a skill the viewer may not open: only its name is
 	// shown, so whoever manages the agent can still see and remove it.
 	Restricted bool `json:"restricted,omitempty"`
@@ -213,20 +199,10 @@ func writeSkillImportDuplicateConflict(w http.ResponseWriter, existing ExistingS
 	})
 }
 
-// skillScope classifies a skill by its owning workspace. A NULL workspace is
-// the single source of truth for a global skill.
-func skillScope(workspaceID pgtype.UUID) string {
-	if workspaceID.Valid {
-		return "workspace"
-	}
-	return "global"
-}
-
 func skillToResponse(s db.Skill) SkillResponse {
 	return SkillResponse{
 		ID:          uuidToString(s.ID),
 		WorkspaceID: uuidToString(s.WorkspaceID),
-		Scope:       skillScope(s.WorkspaceID),
 		Name:        s.Name,
 		Description: s.Description,
 		Content:     s.Content,
@@ -290,7 +266,6 @@ func skillSummaryToResponse(
 	return SkillSummaryResponse{
 		ID:          uuidToString(id),
 		WorkspaceID: uuidToString(workspaceID),
-		Scope:       skillScope(workspaceID),
 		Name:        name,
 		Description: description,
 		Config:      decodeSkillConfig(config),
@@ -399,7 +374,7 @@ func (h *Handler) loadSkillForUser(w http.ResponseWriter, r *http.Request, id st
 		return db.Skill{}, false
 	}
 
-	skill, err := h.Queries.GetSkillVisibleInWorkspace(r.Context(), db.GetSkillVisibleInWorkspaceParams{
+	skill, err := h.Queries.GetSkillInWorkspace(r.Context(), db.GetSkillInWorkspaceParams{
 		ID:          skillUUID,
 		WorkspaceID: parseUUID(workspaceID),
 	})
@@ -441,7 +416,6 @@ func (h *Handler) ListSkills(w http.ResponseWriter, r *http.Request) {
 		ids[i] = s.ID
 	}
 	labelsMap := h.labelsBySkill(r.Context(), wsUUID, ids)
-	rolesMap := h.roleNamesBySkill(r.Context(), wsUUID)
 
 	resp := make([]SkillSummaryResponse, len(skills))
 	for i, s := range skills {
@@ -453,27 +427,9 @@ func (h *Handler) ListSkills(w http.ResponseWriter, r *http.Request) {
 		// append(nil, xs...) keeps a nil header when xs is empty.
 		labels := append([]LabelResponse{}, labelsMap[resp[i].ID]...)
 		resp[i].Labels = &labels
-		resp[i].RoleNames = rolesMap[resp[i].ID]
 	}
 
 	writeJSON(w, http.StatusOK, resp)
-}
-
-// roleNamesBySkill maps skill ID to the roles that grant it. Role display is
-// non-critical for the list, so a read failure degrades to an empty map rather
-// than failing the skills endpoint.
-func (h *Handler) roleNamesBySkill(ctx context.Context, wsUUID pgtype.UUID) map[string][]string {
-	out := map[string][]string{}
-	rows, err := h.Queries.ListSkillRoleNamesByWorkspace(ctx, wsUUID)
-	if err != nil {
-		slog.Warn("ListSkillRoleNamesByWorkspace failed", "error", err)
-		return out
-	}
-	for _, row := range rows {
-		id := uuidToString(row.SkillID)
-		out[id] = append(out[id], row.Name)
-	}
-	return out
 }
 
 // labelsBySkill bulk-loads labels for the given skill IDs and returns a map
@@ -696,15 +652,8 @@ func (h *Handler) CreateSkill(w http.ResponseWriter, r *http.Request) {
 
 // canManageSkill checks whether the current user can update or delete a skill.
 // The skill creator or workspace owner/admin can manage any skill.
-//
-// A global skill has no owning workspace, so its permission check runs against
-// the workspace the request is scoped to. That keeps the rule simple: whoever
-// administers the workspace they are currently in can manage the skill there.
 func (h *Handler) canManageSkill(w http.ResponseWriter, r *http.Request, skill db.Skill) bool {
 	wsID := uuidToString(skill.WorkspaceID)
-	if !skill.WorkspaceID.Valid {
-		wsID = h.resolveWorkspaceID(r)
-	}
 	member, ok := h.requireWorkspaceRole(w, r, wsID, "skill not found", "owner", "admin", "member")
 	if !ok {
 		return false
@@ -716,13 +665,6 @@ func (h *Handler) canManageSkill(w http.ResponseWriter, r *http.Request, skill d
 		return false
 	}
 	return true
-}
-
-// requireSkillAdmin is the narrower gate used by scope changes: globalizing or
-// demoting a skill affects every workspace, so the creator-only exception in
-// canManageSkill is not enough.
-func (h *Handler) requireSkillAdmin(w http.ResponseWriter, r *http.Request, workspaceID string) (db.Member, bool) {
-	return h.requireWorkspaceRole(w, r, workspaceID, "skill not found", "owner", "admin")
 }
 
 // canOverwriteSkillByLocalImport reports whether userID may overwrite skill via
@@ -964,7 +906,9 @@ func (h *Handler) UpdateSkill(w http.ResponseWriter, r *http.Request) {
 		SkillResponse: skillToResponse(skill),
 		Files:         fileResps,
 	}
-	h.publishSkillUpdated(r, skill, resp.SkillResponse)
+	wsID := h.resolveWorkspaceID(r)
+	actorType, actorID := h.resolveActor(r, requestUserID(r), wsID)
+	h.publishSkillChanged(protocol.EventSkillUpdated, wsID, actorType, actorID, resp.SkillResponse)
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -1019,13 +963,6 @@ func (h *Handler) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 	if !h.canManageSkill(w, r, skill) {
 		return
 	}
-	// A global skill is the platform's shared library: it must be moved back to
-	// a workspace before it can be deleted, so one tenant cannot remove a skill
-	// every workspace may be relying on. Enforced for platform admins too.
-	if !skill.WorkspaceID.Valid {
-		writeError(w, http.StatusConflict, "a global skill cannot be deleted; move it back to a workspace first")
-		return
-	}
 
 	tx, err := h.TxStarter.Begin(r.Context())
 	if err != nil {
@@ -1038,21 +975,10 @@ func (h *Handler) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to remove skill label assignments")
 		return
 	}
-	// A role that granted this skill loses it; every agent bound to that role
-	// simply stops receiving it on its next run (no per-agent rows to clean).
-	if err := qtx.DeleteRoleSkillsBySkill(r.Context(), skill.ID); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to remove role bindings")
-		return
-	}
-	if skill.WorkspaceID.Valid {
-		if err := qtx.DeleteSkill(r.Context(), db.DeleteSkillParams{
-			ID:          skill.ID,
-			WorkspaceID: skill.WorkspaceID,
-		}); err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to delete skill")
-			return
-		}
-	} else if err := qtx.DeleteGlobalSkill(r.Context(), skill.ID); err != nil {
+	if err := qtx.DeleteSkill(r.Context(), db.DeleteSkillParams{
+		ID:          skill.ID,
+		WorkspaceID: skill.WorkspaceID,
+	}); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete skill")
 		return
 	}
@@ -1060,7 +986,7 @@ func (h *Handler) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to commit skill deletion")
 		return
 	}
-	actorType, actorID := h.resolveActor(r, requestUserID(r), h.resolveWorkspaceID(r))
+	actorType, actorID := h.resolveActor(r, requestUserID(r), uuidToString(skill.WorkspaceID))
 	h.publish(protocol.EventSkillDeleted, uuidToString(skill.WorkspaceID), actorType, actorID, map[string]any{"skill_id": uuidToString(skill.ID)})
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -3122,7 +3048,6 @@ func skillSummaryFromResponse(resp SkillResponse) SkillSummaryResponse {
 		CreatedBy:   resp.CreatedBy,
 		CreatedAt:   resp.CreatedAt,
 		UpdatedAt:   resp.UpdatedAt,
-		Scope:       resp.Scope,
 		Visibility:  resp.Visibility,
 		VisibleTo:   resp.VisibleTo,
 	}
@@ -3162,7 +3087,6 @@ func agentSkillSummaries(rows []db.ListAgentSkillSummariesRow, viewer skillViewe
 			resp = append(resp, SkillSummaryResponse{
 				ID:          uuidToString(s.ID),
 				WorkspaceID: uuidToString(s.WorkspaceID),
-				Scope:       skillScope(s.WorkspaceID),
 				Name:        s.Name,
 				Visibility:  s.Visibility,
 				VisibleTo:   []string{},
@@ -3228,8 +3152,7 @@ func (h *Handler) SetAgentSkills(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
 		return
 	}
-	skillUUIDs, ok = h.bindableAgentSkillIDs(w, r, agent, skillUUIDs, viewer)
-	if !ok {
+	if !h.validateAgentSkillIDsInWorkspace(w, r, agent, skillUUIDs, viewer) {
 		return
 	}
 	if len(skillUUIDs) > 0 && h.rejectQoderOverrides(w, r, agent, qoderOverrides{skills: len(skillUUIDs)}) {
@@ -3296,8 +3219,7 @@ func (h *Handler) AddAgentSkills(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
 		return
 	}
-	skillUUIDs, ok = h.bindableAgentSkillIDs(w, r, agent, skillUUIDs, viewer)
-	if !ok {
+	if !h.validateAgentSkillIDsInWorkspace(w, r, agent, skillUUIDs, viewer) {
 		return
 	}
 	if len(skillUUIDs) > 0 && h.rejectQoderOverrides(w, r, agent, qoderOverrides{skills: len(skillUUIDs)}) {
@@ -3352,9 +3274,6 @@ func (h *Handler) SetAgentSkillEnabled(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "enabled is required")
 		return
 	}
-	if h.rejectGlobalSkillMutation(w, r, agent, skillID) {
-		return
-	}
 	viewer, err := h.skillViewerFor(r, agent.WorkspaceID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
@@ -3394,9 +3313,6 @@ func (h *Handler) RemoveAgentSkill(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.rejectGlobalSkillMutation(w, r, agent, skillID) {
-		return
-	}
 	viewer, err := h.skillViewerFor(r, agent.WorkspaceID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
@@ -3412,63 +3328,32 @@ func (h *Handler) RemoveAgentSkill(w http.ResponseWriter, r *http.Request) {
 	h.writeUpdatedAgentSkills(w, r, agent, viewer)
 }
 
-// rejectGlobalSkillMutation reports true when skillID is a global skill.
-// Global skills apply to every agent automatically, so binding, disabling, or
-// removing them per agent has no meaning and would mislead the caller.
-func (h *Handler) rejectGlobalSkillMutation(w http.ResponseWriter, r *http.Request, agent db.Agent, skillID pgtype.UUID) bool {
-	skill, err := h.Queries.GetSkillVisibleInWorkspace(r.Context(), db.GetSkillVisibleInWorkspaceParams{
-		ID:          skillID,
-		WorkspaceID: agent.WorkspaceID,
-	})
-	if err != nil {
-		writeError(w, http.StatusNotFound, "skill not found")
-		return true
-	}
-	if !skill.WorkspaceID.Valid {
-		writeError(w, http.StatusConflict, "global skills apply to every agent and cannot be changed per agent")
-		return true
-	}
-	return false
-}
-
-// bindableAgentSkillIDs validates the requested skill IDs and returns the ones
-// that belong to the agent's workspace. Global skills are dropped here: they
-// apply to every agent automatically and are never stored as bindings, so an
-// older client that still sends them in the full replacement list keeps
-// working without creating dead rows. A members-only skill the caller cannot
-// see may stay bound only when it is already bound to the agent.
-func (h *Handler) bindableAgentSkillIDs(w http.ResponseWriter, r *http.Request, agent db.Agent, skillUUIDs []pgtype.UUID, viewer skillViewer) ([]pgtype.UUID, bool) {
+// validateAgentSkillIDsInWorkspace answers 404 for a requested skill outside
+// the agent's workspace, or one the caller cannot see that is not already
+// bound to the agent: a caller can keep such a binding but not create one.
+func (h *Handler) validateAgentSkillIDsInWorkspace(w http.ResponseWriter, r *http.Request, agent db.Agent, skillUUIDs []pgtype.UUID, viewer skillViewer) bool {
 	boundIDs, err := h.Queries.ListAgentSkillIDs(r.Context(), agent.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list agent skills")
-		return nil, false
+		return false
 	}
 	seen := map[string]struct{}{}
-	bindable := make([]pgtype.UUID, 0, len(skillUUIDs))
 	for _, skillID := range skillUUIDs {
 		key := uuidToString(skillID)
 		if _, ok := seen[key]; ok {
 			continue
 		}
 		seen[key] = struct{}{}
-		skill, err := h.Queries.GetSkillVisibleInWorkspace(r.Context(), db.GetSkillVisibleInWorkspaceParams{
+		skill, err := h.Queries.GetSkillInWorkspace(r.Context(), db.GetSkillInWorkspaceParams{
 			ID:          skillID,
 			WorkspaceID: agent.WorkspaceID,
 		})
-		if err != nil {
+		if err != nil || !(viewer.canViewSkill(skillAccessOf(skill)) || slices.Contains(boundIDs, skillID)) {
 			writeError(w, http.StatusNotFound, "skill not found")
-			return nil, false
+			return false
 		}
-		if !skill.WorkspaceID.Valid {
-			continue
-		}
-		if !viewer.canViewSkill(skillAccessOf(skill)) && !slices.Contains(boundIDs, skillID) {
-			writeError(w, http.StatusNotFound, "skill not found")
-			return nil, false
-		}
-		bindable = append(bindable, skillID)
 	}
-	return bindable, true
+	return true
 }
 
 // writeUpdatedAgentSkills answers with the agent's skills as viewer sees them

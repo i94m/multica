@@ -613,9 +613,6 @@ export interface Agent {
   /** What this agent's owner wrote. For a system agent this holds only the
    *  workspace's own notes — the product half is `system_instructions`. */
   instructions: string;
-  /** Optional reusable role bound to this agent. The workspace default role is
-   *  applied in addition at run time, so an empty value still inherits it. */
-  role_id?: string;
   /** Up to three agent-authored first-turn suggestions. Older servers omit it. */
   conversation_starters?: AgentConversationStarter[];
   /** Set for product-defined agents (e.g. "mika"). Absent for user- and
@@ -768,67 +765,28 @@ export interface SetAgentRuntimeSkillEnabledRequest {
 
 /**
  * Minimal skill shape embedded in an Agent payload (`GET /api/agents`,
- * `GET /api/agents/:id`). Only id/name/description/scope/enabled are
- * populated. For full skill info, use `GET /api/agents/:id/skills` (returns
- * `SkillSummary[]`) or `GET /api/skills/:id` (returns the full `Skill`).
+ * `GET /api/agents/:id`). Only id/name/description are populated — the
+ * agent list batch query joins exactly those three columns. For full skill
+ * info, use `GET /api/agents/:id/skills` (returns `SkillSummary[]`) or
+ * `GET /api/skills/:id` (returns the full `Skill`).
  */
 export interface AgentSkillSummary {
   id: string;
   name: string;
   description: string;
-  /** Global skills are shared by every workspace. Older servers omit it. */
-  scope?: SkillScope;
 	/** Older servers omit this field; consumers must treat that as enabled. */
 	enabled?: boolean;
-  /**
-   * Why the agent has this skill: granted by its role (always on), bound to the
-   * agent itself, or global. Older servers omit it.
-   */
-  source?: "role" | "agent" | "global";
-  /**
-   * The viewer can't open this skill: only its id and name are sent. The
-   * agent still uses it; whoever manages the agent can toggle or remove it.
-   */
-  restricted?: boolean;
-}
-
-/** Reusable role prompt. A global role is visible from every workspace. */
-export type AgentRoleScope = "workspace" | "global";
-
-export interface AgentRole {
-  id: string;
-  /** Empty for a global role. */
-  workspace_id: string;
-  scope: AgentRoleScope;
-  name: string;
-  description: string;
-  instructions: string;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-  /** Number of agents explicitly bound to this role. */
-  agent_count: number;
-}
-
-export interface CreateAgentRoleRequest {
-  name: string;
-  description: string;
-  instructions: string;
-  scope: AgentRoleScope;
-}
-
-export interface UpdateAgentRoleRequest {
-  name: string;
-  description: string;
-  instructions: string;
-  scope: AgentRoleScope;
+	/**
+	 * The viewer can't open this skill: only its id and name are sent. The
+	 * agent still uses it; whoever manages the agent can toggle or remove it.
+	 */
+	restricted?: boolean;
 }
 
 export interface CreateAgentRequest {
   name: string;
   description?: string;
   instructions?: string;
-  role_id?: string;
   conversation_starters?: AgentConversationStarter[];
   avatar_url?: string;
   runtime_id: string;
@@ -884,8 +842,6 @@ export interface StoredAgentDraft {
   name: string;
   description: string;
   instructions: string;
-  /** Optional role template; omitted for legacy drafts. */
-  role_id?: string;
   conversation_starters: AgentConversationStarter[];
   avatar_url: string | null;
   model: string;
@@ -931,8 +887,6 @@ export interface UpdateAgentRequest {
   name?: string;
   description?: string;
   instructions?: string;
-  /** Omitted preserves, null clears, a value binds the role. */
-  role_id?: string | null;
   /** Agent owner or workspace owner/admin only. See `Agent.tool_details_visibility`. */
   tool_details_visibility?: AgentToolDetailsVisibility;
   conversation_starters?: AgentConversationStarter[];
@@ -1069,17 +1023,9 @@ export interface BatchUpdateAgentEnvResponse {
  * multica-ai/multica#2174). Use `Skill` from a detail endpoint when you need
  * the body. For skills embedded in an `Agent` payload see `AgentSkillSummary`.
  */
-/**
- * A workspace skill belongs to exactly one workspace. A global skill belongs
- * to no workspace and is visible to every workspace.
- */
-export type SkillScope = "workspace" | "global";
-
 export interface SkillSummary {
   id: string;
   workspace_id: string;
-  /** Older server payloads omit this and are treated as workspace skills. */
-  scope?: SkillScope;
   name: string;
   description: string;
   config: Record<string, unknown>;
@@ -1090,8 +1036,6 @@ export interface SkillSummary {
   enabled?: boolean;
   /** Present on workspace skill lists after a backend that bulk-attaches labels. */
   labels?: Label[];
-  /** Roles that grant this skill, filled by the workspace skills list. */
-  role_names?: string[];
   /**
    * Who can view the skill. The API schema defaults it to "workspace", and
    * maps unknown values there too; optional only for hand-built values.

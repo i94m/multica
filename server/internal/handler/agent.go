@@ -78,9 +78,6 @@ type AgentResponse struct {
 	// holds only the workspace's own notes — the product half lives in
 	// SystemInstructions and is never stored on the row.
 	Instructions string `json:"instructions"`
-	// RoleID is the explicit role this agent selects. The workspace default
-	// role is applied in addition at task-claim time and is not stored here.
-	RoleID string `json:"role_id,omitempty"`
 	// ConversationStarters are optional, agent-specific first-turn suggestions. An
 	// empty list tells clients to render their localized fallback prompts.
 	ConversationStarters []AgentConversationStarter `json:"conversation_starters"`
@@ -217,7 +214,6 @@ func (h *Handler) agentToResponse(a db.Agent) AgentResponse {
 		Name:                     a.Name,
 		Description:              a.Description,
 		Instructions:             a.Instructions,
-		RoleID:                   uuidToString(a.RoleID),
 		ConversationStarters:     conversationStarters,
 		SystemKey:                a.SystemKey.String,
 		SystemInstructions:       systemInstructionsFor(a),
@@ -462,39 +458,39 @@ type AgentTaskResponse struct {
 	ParkedStatusKeys *[]string `json:"parked_status_keys,omitempty"`
 	// ProjectWorkflow is the issue's project workflow, when it has one other
 	// than the Default (MUL-7420). Absent keeps the brief unchanged.
-	ProjectWorkflow       *TaskProjectWorkflowData `json:"project_workflow,omitempty"`
-	ThreadName            string                   `json:"thread_name,omitempty"` // semantic title for provider-native session/thread history
-	Status                string                   `json:"status"`
-	Priority              int32                    `json:"priority"`
-	DispatchedAt          *string                  `json:"dispatched_at"`
-	StartedAt             *string                  `json:"started_at"`
-	CompletedAt           *string                  `json:"completed_at"`
-	TranscriptPurgedAt    *string                  `json:"transcript_purged_at,omitempty"`
-	TranscriptPurgedBy    string                   `json:"transcript_purged_by,omitempty"`
-	Result                any                      `json:"result"`
-	Error                 *string                  `json:"error"`
-	FailureReason         string                   `json:"failure_reason,omitempty"` // see TaskService.MaybeRetryFailedTask
-	Attempt               int32                    `json:"attempt"`
-	MaxAttempts           int32                    `json:"max_attempts"`
-	ParentTaskID          *string                  `json:"parent_task_id,omitempty"`
-	IsLeaderTask          bool                     `json:"is_leader_task,omitempty"`
-	LeaderRoleResolved    bool                     `json:"leader_role_resolved,omitempty"`    // claim-only capability, always true here: IsLeaderTask/SquadID authoritatively answer "is this a leader run", so the daemon must not infer the role from briefing text. Servers predating it make no such promise — before #4951 they sent no is_leader_task at all, after it they sent the flag without guaranteeing a briefing — so a daemon seeing no capability keeps the legacy inference. Never rendered into a prompt; see daemon.taskIsSquadLeader (MUL-5811). Mirror field: internal/daemon/types.go, same JSON name
-	DocsEnabled           bool                     `json:"docs_enabled,omitempty"`            // always true: this server serves Docs. The daemon writes the `multica doc` and mention://doc lines into the agent brief only when true, so agents of an older server that gated Docs are not pointed at an API that answers 403. Mirror field: internal/daemon/types.go, same JSON name
-	AgentQuestionsEnabled bool                     `json:"agent_questions_enabled,omitempty"` // always true: the agent can ask a structured question with `multica issue question ask` (MUL-7067). The daemon writes that guidance into the brief only when true, so agents of an older server are never pointed at a request it would reject. Mirror field: internal/daemon/types.go, same JSON name
-	Agent                 *TaskAgentData           `json:"agent,omitempty"`
-	ConnectedApps         []ConnectedAppData       `json:"connected_apps,omitempty"` // daemon-claim only: per-run app capabilities mounted through runtime MCP overlays
+	ProjectWorkflow    *TaskProjectWorkflowData `json:"project_workflow,omitempty"`
+	ThreadName         string                   `json:"thread_name,omitempty"` // semantic title for provider-native session/thread history
+	Status             string                   `json:"status"`
+	Priority           int32                    `json:"priority"`
+	DispatchedAt       *string                  `json:"dispatched_at"`
+	StartedAt          *string                  `json:"started_at"`
+	CompletedAt        *string                  `json:"completed_at"`
+	TranscriptPurgedAt *string                  `json:"transcript_purged_at,omitempty"`
+	TranscriptPurgedBy string                   `json:"transcript_purged_by,omitempty"`
+	Result             any                      `json:"result"`
+	Error              *string                  `json:"error"`
+	FailureReason      string                   `json:"failure_reason,omitempty"` // see TaskService.MaybeRetryFailedTask
+	Attempt            int32                    `json:"attempt"`
+	MaxAttempts        int32                    `json:"max_attempts"`
+	ParentTaskID       *string                  `json:"parent_task_id,omitempty"`
+	IsLeaderTask       bool                     `json:"is_leader_task,omitempty"`
+	LeaderRoleResolved bool                     `json:"leader_role_resolved,omitempty"` // claim-only capability, always true here: IsLeaderTask/SquadID authoritatively answer "is this a leader run", so the daemon must not infer the role from briefing text. Servers predating it make no such promise — before #4951 they sent no is_leader_task at all, after it they sent the flag without guaranteeing a briefing — so a daemon seeing no capability keeps the legacy inference. Never rendered into a prompt; see daemon.taskIsSquadLeader (MUL-5811). Mirror field: internal/daemon/types.go, same JSON name
+	DocsEnabled        bool                     `json:"docs_enabled,omitempty"`         // always true: this server serves Docs. The daemon writes the `multica doc` and mention://doc lines into the agent brief only when true, so agents of an older server that gated Docs are not pointed at an API that answers 403. Mirror field: internal/daemon/types.go, same JSON name
+	AgentQuestionsEnabled bool `json:"agent_questions_enabled,omitempty"` // always true: the agent can ask a structured question with `multica issue question ask` (MUL-7067). The daemon writes that guidance into the brief only when true, so agents of an older server are never pointed at a request it would reject. Mirror field: internal/daemon/types.go, same JSON name
+	Agent              *TaskAgentData           `json:"agent,omitempty"`
+	ConnectedApps      []ConnectedAppData       `json:"connected_apps,omitempty"` // daemon-claim only: per-run app capabilities mounted through runtime MCP overlays
 	// AppsGatewayToken is minted at claim time only when a connected CLI app
 	// (Provider == "multica_cli") needs a daemon-managed local auth sidecar.
-	AppsGatewayToken   string                `json:"apps_gateway_token,omitempty"`
-	Repos              []RepoData            `json:"repos,omitempty"`
-	ProjectID          string                `json:"project_id,omitempty"`          // issue's project, when present
-	ProjectTitle       string                `json:"project_title,omitempty"`       // for surfacing in agent context
-	ProjectDescription string                `json:"project_description,omitempty"` // durable project-level context injected into the brief
-	ProjectArchived    bool                  `json:"project_archived,omitempty"`    // project is archived: the brief tells the agent not to file new issues into it
-	ProjectResources   []ProjectResourceData `json:"project_resources,omitempty"`   // resources attached to the project
-	CreatedAt          string                `json:"created_at"`
-	PriorSessionID     string                `json:"prior_session_id,omitempty"` // session ID from a previous task on same issue
-	PriorWorkDir       string                `json:"prior_work_dir,omitempty"`   // work_dir from a previous task on same issue
+	AppsGatewayToken   string                   `json:"apps_gateway_token,omitempty"`
+	Repos              []RepoData               `json:"repos,omitempty"`
+	ProjectID          string                   `json:"project_id,omitempty"`          // issue's project, when present
+	ProjectTitle       string                   `json:"project_title,omitempty"`       // for surfacing in agent context
+	ProjectDescription string                   `json:"project_description,omitempty"` // durable project-level context injected into the brief
+	ProjectArchived    bool                     `json:"project_archived,omitempty"`    // project is archived: the brief tells the agent not to file new issues into it
+	ProjectResources   []ProjectResourceData    `json:"project_resources,omitempty"`   // resources attached to the project
+	CreatedAt          string                   `json:"created_at"`
+	PriorSessionID     string                   `json:"prior_session_id,omitempty"` // session ID from a previous task on same issue
+	PriorWorkDir       string                   `json:"prior_work_dir,omitempty"`   // work_dir from a previous task on same issue
 	// ModelOverride snapshots the agent's persistent OpenClaw model override at
 	// claim time. Later config edits affect subsequent claims, not this payload.
 	// Mirrors internal/daemon/types.go with the same JSON name; empty for other
@@ -1355,9 +1351,7 @@ func (h *Handler) ListAgents(w http.ResponseWriter, r *http.Request) {
 	for _, row := range skillRows {
 		agentID := uuidToString(row.AgentID)
 		access := skillAccessOfSummary(row.ID, row.CreatedBy, row.Visibility, row.VisibleTo)
-		summary := agentSkillSummaryFor(skillViewer, access, row.Name, row.Description, row.Enabled)
-		summary.Scope = skillScope(row.WorkspaceID)
-		skillMap[agentID] = append(skillMap[agentID], summary)
+		skillMap[agentID] = append(skillMap[agentID], agentSkillSummaryFor(skillViewer, access, row.Name, row.Description, row.Enabled))
 	}
 
 	// mcp_config still uses the workspace-level always-redact setting and
@@ -1526,12 +1520,9 @@ func (h *Handler) redactAgentMutationResponse(r *http.Request, agent db.Agent, a
 }
 
 type CreateAgentRequest struct {
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Instructions string `json:"instructions"`
-	// RoleID optionally binds a reusable role whose instructions are composed
-	// with this agent's own prompt at run time.
-	RoleID               *string                    `json:"role_id"`
+	Name                 string                     `json:"name"`
+	Description          string                     `json:"description"`
+	Instructions         string                     `json:"instructions"`
 	ConversationStarters []AgentConversationStarter `json:"conversation_starters"`
 	AvatarURL            *string                    `json:"avatar_url"`
 	RuntimeID            string                     `json:"runtime_id"`
@@ -1704,46 +1695,17 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-
 	if agentsecret.HasMaskedValue(req.CustomArgs) {
 		writeError(w, http.StatusBadRequest, maskedCustomArgsError)
 		return
 	}
-
-	// Global skills apply to every agent automatically, so they are validated
-	// for visibility but never stored as bindings. An older client that sends
-	// them in skill_ids keeps working without creating dead rows.
-	skillUUIDs, ok := parseUUIDSliceOrBadRequest(w, req.SkillIDs, "skill_ids")
-	if !ok {
-		return
-	}
-	viewer, err := h.skillViewerFor(r, wsUUID)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
-		return
-	}
-	bindableSkillUUIDs := make([]pgtype.UUID, 0, len(skillUUIDs))
-	for _, skillID := range skillUUIDs {
-		skill, err := h.Queries.GetSkillVisibleInWorkspace(r.Context(), db.GetSkillVisibleInWorkspaceParams{
-			ID:          skillID,
-			WorkspaceID: wsUUID,
-		})
-		if err != nil || !viewer.canViewSkill(skillAccessOf(skill)) {
-			writeError(w, http.StatusBadRequest, "skill does not belong to this workspace")
-			return
-		}
-		if skill.WorkspaceID.Valid {
-			bindableSkillUUIDs = append(bindableSkillUUIDs, skillID)
-		}
-	}
-
 	if runtime.Provider == "qoder_cloud" {
 		raw, _ := json.Marshal(req.RuntimeConfig)
 		if err := validateQoderAgentConfig(raw); err != nil {
 			writeError(w, 400, err.Error())
 			return
 		}
-		overrides := qoderOverrides{skills: len(bindableSkillUUIDs), customEnv: len(req.CustomEnv), customArgs: len(req.CustomArgs), mcpConfig: req.McpConfig, model: req.Model, thinkingLevel: req.ThinkingLevel, serviceTier: req.ServiceTier}
+		overrides := qoderOverrides{skills: len(req.SkillIDs), customEnv: len(req.CustomEnv), customArgs: len(req.CustomArgs), mcpConfig: req.McpConfig, model: req.Model, thinkingLevel: req.ThinkingLevel, serviceTier: req.ServiceTier}
 		if err := overrides.validate(); err != nil {
 			writeError(w, 400, err.Error())
 			return
@@ -1845,26 +1807,31 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		allowlist = nil
 	}
 
-	avatarURL, ok := h.newAgentAvatar(w, r, req.AvatarURL, existingAvatars)
+	skillUUIDs, ok := parseUUIDSliceOrBadRequest(w, req.SkillIDs, "skill_ids")
 	if !ok {
 		return
 	}
-
-	var roleID pgtype.UUID
-	if req.RoleID != nil && strings.TrimSpace(*req.RoleID) != "" {
-		roleUUID, ok := parseUUIDOrBadRequest(w, strings.TrimSpace(*req.RoleID), "role_id")
-		if !ok {
-			return
-		}
-		role, err := h.Queries.GetAgentRoleVisibleInWorkspace(r.Context(), db.GetAgentRoleVisibleInWorkspaceParams{
-			ID:          roleUUID,
-			WorkspaceID: wsUUID,
-		})
+	if len(skillUUIDs) > 0 {
+		viewer, err := h.skillViewerFor(r, wsUUID)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid role_id")
+			writeError(w, http.StatusInternalServerError, "failed to resolve skill access")
 			return
 		}
-		roleID = role.ID
+		for _, skillID := range skillUUIDs {
+			skill, err := h.Queries.GetSkillInWorkspace(r.Context(), db.GetSkillInWorkspaceParams{
+				ID:          skillID,
+				WorkspaceID: wsUUID,
+			})
+			if err != nil || !viewer.canViewSkill(skillAccessOf(skill)) {
+				writeError(w, http.StatusBadRequest, "skill does not belong to this workspace")
+				return
+			}
+		}
+	}
+
+	avatarURL, ok := h.newAgentAvatar(w, r, req.AvatarURL, existingAvatars)
+	if !ok {
+		return
 	}
 
 	// Paid feature check after every permission and validation check, so a
@@ -1929,7 +1896,6 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		ServiceTier:              pgtype.Text{String: req.ServiceTier, Valid: req.ServiceTier != ""},
 		ConversationStarters:     sp,
 		ComposioToolkitAllowlist: allowlist,
-		RoleID:                   roleID,
 	})
 	if err != nil {
 		// Active agent names are unique per workspace — return a clear conflict
@@ -1952,7 +1918,7 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	for _, skillID := range bindableSkillUUIDs {
+	for _, skillID := range skillUUIDs {
 		if err := qtx.AddAgentSkill(r.Context(), db.AddAgentSkillParams{
 			AgentID: created.ID,
 			SkillID: skillID,
@@ -2001,12 +1967,9 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 }
 
 type UpdateAgentRequest struct {
-	Name         *string `json:"name"`
-	Description  *string `json:"description"`
-	Instructions *string `json:"instructions"`
-	// RoleID is tri-state: omitted preserves, null/"" clears, a value binds the
-	// role. See RawFields["role_id"] for the omitted/null distinction.
-	RoleID               *string                     `json:"role_id"`
+	Name                 *string                     `json:"name"`
+	Description          *string                     `json:"description"`
+	Instructions         *string                     `json:"instructions"`
 	ConversationStarters *[]AgentConversationStarter `json:"conversation_starters"`
 	AvatarURL            *string                     `json:"avatar_url"`
 	RuntimeID            *string                     `json:"runtime_id"`
@@ -2298,23 +2261,6 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 	params := db.UpdateAgentParams{
 		ID: existing.ID,
 	}
-	_, hasRoleField := rawFields["role_id"]
-	shouldClearRole := hasRoleField && (req.RoleID == nil || strings.TrimSpace(*req.RoleID) == "")
-	if hasRoleField && !shouldClearRole {
-		roleUUID, ok := parseUUIDOrBadRequest(w, strings.TrimSpace(*req.RoleID), "role_id")
-		if !ok {
-			return
-		}
-		role, err := h.Queries.GetAgentRoleVisibleInWorkspace(r.Context(), db.GetAgentRoleVisibleInWorkspaceParams{
-			ID:          roleUUID,
-			WorkspaceID: existing.WorkspaceID,
-		})
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid role_id")
-			return
-		}
-		params.RoleID = role.ID
-	}
 	if req.ToolDetailsVisibility != nil {
 		if !validToolDetailsVisibility(*req.ToolDetailsVisibility) {
 			writeError(w, http.StatusBadRequest, `tool_details_visibility must be "everyone" or "restricted"`)
@@ -2486,19 +2432,12 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if req.RuntimeID != nil {
-				skills, err := h.Queries.ListAgentSkillSummaries(r.Context(), existing.ID)
+				skills, err := h.Queries.ListAgentSkills(r.Context(), existing.ID)
 				if err != nil {
 					writeError(w, http.StatusInternalServerError, "failed to load agent skills")
 					return
 				}
-				// Global skills are applied by the platform, not configured on
-				// this agent, so they must not trip the Qoder override check.
-				overrides.skills = 0
-				for _, skill := range skills {
-					if skill.WorkspaceID.Valid && skill.Enabled {
-						overrides.skills++
-					}
-				}
+				overrides.skills = len(skills)
 			}
 			if req.CustomArgs != nil {
 				overrides.customArgs = len(*req.CustomArgs)
@@ -2886,16 +2825,7 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 
 	// Nullable runtime overrides: null/empty in the request means explicitly
 	// clear the field. COALESCE in UpdateAgent cannot set a column to NULL, so
-	// mcp_config, thinking_level, service_tier, and role_id use dedicated
-	// clear queries.
-	if shouldClearRole {
-		updated, err = h.Queries.ClearAgentRole(r.Context(), updated.ID)
-		if err != nil {
-			slog.Warn("clear agent role failed", append(logger.RequestAttrs(r), "error", err, "agent_id", id)...)
-			writeError(w, http.StatusInternalServerError, "failed to clear role")
-			return
-		}
-	}
+	// mcp_config, thinking_level, and service_tier use dedicated clear queries.
 	if shouldClearMcpConfig {
 		updated, err = h.Queries.ClearAgentMcpConfig(r.Context(), updated.ID)
 		if err != nil {
@@ -2999,10 +2929,7 @@ func (h *Handler) attachAgentSkills(r *http.Request, resp *AgentResponse, agentI
 	out := make([]AgentSkillSummary, len(skills))
 	for i, s := range skills {
 		access := skillAccessOfSummary(s.ID, s.CreatedBy, s.Visibility, s.VisibleTo)
-		summary := agentSkillSummaryFor(viewer, access, s.Name, s.Description, s.Enabled)
-		summary.Scope = skillScope(s.WorkspaceID)
-		summary.Source = s.Source
-		out[i] = summary
+		out[i] = agentSkillSummaryFor(viewer, access, s.Name, s.Description, s.Enabled)
 	}
 	resp.Skills = out
 	return nil

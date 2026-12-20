@@ -64,9 +64,7 @@
     "model": "모델",
     "created": "생성일",
     "owner": "소유자",
-    "access": "접근 권한",
-    "role": "역할",
-    "no_role": "역할 없음"
+    "access": "접근 권한"
   },
   "row": {
     "you": "나",
@@ -169,9 +167,7 @@
     "rename_title": "에이전트 이름 변경",
     "rename_required": "이름은 필수입니다",
     "description_placeholder": "이 에이전트는 무엇을 하나요?",
-    "cancel": "취소",
-    "save": "저장",
-    "section_role_instructions": "역할 및 지시"
+    "cancel": "취소"
   },
   "overview": {
     "attention_queued_other": "런타임을 사용할 수 없어 {{count}}개의 실행이 대기 중입니다."
@@ -563,11 +559,6 @@
       "add_dialog_confirm_other": "스킬 {{count}}개 추가",
       "add_dialog_cancel": "취소",
       "add_failed_toast": "스킬을 추가하지 못했습니다",
-      "global_badge": "전역",
-      "global_hint": "모든 에이전트에 자동으로 적용됩니다",
-      "global_notice": "전역 스킬은 모든 에이전트에 자동으로 적용되며 여기에서 끌 수 없습니다.",
-      "role_badge": "역할 내장",
-      "role_hint": "이 에이전트의 역할에 내장되어 있습니다. 변경하려면 플랫폼 관리 콘솔에서 역할을 수정하세요.",
       "restricted_hint": "이 에이전트는 계속 사용하지만 회원님에게는 접근 권한이 없습니다."
     },
     "activity": {
@@ -1126,57 +1117,5 @@
     "partial_toast": "{{updated}}개 업데이트, {{failed}}개 실패. 입력 내용이 남아 있으니 다시 시도할 수 있습니다.",
     "unconfirmed_toast": "결과를 확인하지 못했습니다. 다시 시도하기 전에 agent의 환경 변수를 확인하세요.",
     "apply_failed_toast": "환경 변수를 업데이트하지 못했습니다"
-  },
-  "role_select": {
-    "label": "역할",
-    "hint": "역할을 선택하면 매 실행 시 해당 역할의 지침이 자동으로 로드됩니다.",
-    "none": "역할 없음",
-    "view_instructions": "역할 지침 보기",
-    "no_instructions": "이 역할에는 지침이 없습니다.",
-    "skills_label": "이 역할이 부여하는 스킬",
-    "skills_empty": "이 역할에는 스킬이 없습니다.",
-    "supplement_hint": "여기의 프롬프트는 역할 프롬프트 뒤에 추가됩니다. 이 에이전트만의 보충 설명에 사용하세요."
-  },
-  "roles": {
-    "title": "역할",
-    "tagline": "여러 에이전트가 재사용할 수 있는 공유 프롬프트입니다.",
-    "new_role": "새 역할",
-    "loading": "역할 불러오는 중…",
-    "empty_title": "역할이 없습니다",
-    "empty_description": "역할을 한 번 만들고 각 에이전트에서 선택하세요.",
-    "create_title": "새 역할",
-    "edit_title": "역할 편집",
-    "name": "이름",
-    "name_placeholder": "예: 프론트엔드 개발자",
-    "scope": "범위",
-    "scope_workspace": "이 워크스페이스",
-    "scope_global": "모든 워크스페이스",
-    "scope_hint": "전역 역할은 모든 워크스페이스에서 사용할 수 있습니다. 워크스페이스 역할은 이 워크스페이스에서만 사용할 수 있습니다.",
-    "scope_change_warning": "저장하면 다른 워크스페이스에서 이 역할을 볼 수 없으며 에이전트 연결도 해제됩니다.",
-    "description": "설명",
-    "description_placeholder": "역할 선택기에 표시되는 짧은 설명",
-    "instructions": "역할 지침",
-    "instructions_hint": "이 지침은 매 실행 시 에이전트 자체 지침 앞에 추가됩니다.",
-    "global_badge": "전역",
-    "agent_count": "{{count}}개 에이전트 사용 중",
-    "edit": "편집",
-    "delete": "삭제",
-    "delete_title": "역할을 삭제할까요?",
-    "delete_description": "“{{name}}”은(는) {{count}}개 에이전트가 사용 중입니다. 삭제해도 각자의 지침은 유지되며 이 역할은 더 이상 상속되지 않습니다.",
-    "delete_confirm": "역할 삭제",
-    "saved": "역할을 저장했습니다",
-    "deleted": "역할을 삭제했습니다",
-    "save_failed": "역할을 저장하지 못했습니다",
-    "delete_failed": "역할을 삭제하지 못했습니다",
-    "name_required": "이름은 필수입니다",
-    "cancel": "취소",
-    "save": "저장",
-    "saving": "저장 중…",
-    "skills_button": "스킬",
-    "skills_dialog_title": "이 역할이 부여하는 스킬",
-    "skills_dialog_hint": "이 역할에 연결된 모든 에이전트가 자동으로 받습니다. 에이전트별로 끌 수 없습니다.",
-    "skills_dialog_empty": "사용할 수 있는 스킬이 없습니다.",
-    "skills_saved": "역할 스킬을 저장했습니다",
-    "skills_save_failed": "역할 스킬을 저장하지 못했습니다"
   }
 }

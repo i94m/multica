@@ -65,9 +65,7 @@
     "model": "Model",
     "created": "Created",
     "owner": "Owner",
-    "access": "Access",
-    "role": "Role",
-    "no_role": "No role"
+    "access": "Access"
   },
   "row": {
     "you": "You",
@@ -177,9 +175,7 @@
     "rename_title": "Rename agent",
     "rename_required": "Name is required",
     "description_placeholder": "What does this agent do?",
-    "cancel": "Cancel",
-    "save": "Save",
-    "section_role_instructions": "Role and instructions"
+    "cancel": "Cancel"
   },
   "overview": {
     "attention_queued_one": "{{count}} run is queued while the runtime is unavailable.",
@@ -729,11 +725,6 @@
       "add_dialog_confirm_other": "Add {{count}} skills",
       "add_dialog_cancel": "Cancel",
       "add_failed_toast": "Failed to add skill",
-      "global_badge": "Global",
-      "global_hint": "Applies to every agent automatically",
-      "global_notice": "Global skills apply to every agent automatically and cannot be turned off here.",
-      "role_badge": "Built into role",
-      "role_hint": "Built into this agent's role. Change the role in the platform console to change this set.",
       "restricted_hint": "This agent still uses it, but you don't have access."
     },
     "activity": {
@@ -1167,57 +1158,5 @@
     "partial_toast": "Updated {{updated}}; {{failed}} failed. Your input is kept so you can retry.",
     "unconfirmed_toast": "Couldn't confirm the result. Check the agents' environment variables before retrying.",
     "apply_failed_toast": "Failed to update environment variables"
-  },
-  "role_select": {
-    "label": "Role",
-    "hint": "Selecting a role loads its prompt automatically on every run.",
-    "none": "No role",
-    "view_instructions": "View role instructions",
-    "no_instructions": "This role has no instructions.",
-    "skills_label": "Skills from this role",
-    "skills_empty": "This role grants no skills.",
-    "supplement_hint": "Your prompt is appended after the role prompt — use it for this agent's specifics."
-  },
-  "roles": {
-    "title": "Roles",
-    "tagline": "Shared prompts that can be reused by multiple agents.",
-    "new_role": "New role",
-    "loading": "Loading roles...",
-    "empty_title": "No roles yet",
-    "empty_description": "Create a role once, then select it on any agent.",
-    "create_title": "New role",
-    "edit_title": "Edit role",
-    "name": "Name",
-    "name_placeholder": "e.g. Frontend developer",
-    "scope": "Scope",
-    "scope_workspace": "This workspace",
-    "scope_global": "All workspaces",
-    "scope_hint": "Global roles are available in every workspace. Workspace roles are only available here.",
-    "scope_change_warning": "Saving will remove this role from other workspaces, including their agent bindings.",
-    "description": "Description",
-    "description_placeholder": "Short summary shown in the role picker",
-    "instructions": "Role instructions",
-    "instructions_hint": "These instructions are added before the agent’s own instructions on every run.",
-    "global_badge": "Global",
-    "agent_count": "{{count}} agents use this role",
-    "edit": "Edit",
-    "delete": "Delete",
-    "delete_title": "Delete role?",
-    "delete_description": "“{{name}}” is used by {{count}} agents. They keep their own instructions and will no longer inherit this role.",
-    "delete_confirm": "Delete role",
-    "saved": "Role saved",
-    "deleted": "Role deleted",
-    "save_failed": "Could not save role",
-    "delete_failed": "Could not delete role",
-    "name_required": "Name is required",
-    "cancel": "Cancel",
-    "save": "Save",
-    "saving": "Saving...",
-    "skills_button": "Skills",
-    "skills_dialog_title": "Skills granted by this role",
-    "skills_dialog_hint": "Every agent bound to this role gets these skills automatically. They cannot be switched off per agent.",
-    "skills_dialog_empty": "No skills available yet.",
-    "skills_saved": "Role skills saved",
-    "skills_save_failed": "Could not save role skills"
   }
 }

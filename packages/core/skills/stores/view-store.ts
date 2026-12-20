@@ -55,7 +55,6 @@ export const EMPTY_SKILL_FILTERS: SkillListFilters = {
 // are always visible.
 export type SkillColumnKey =
   | "usedBy"
-  | "role"
   | "source"
   | "creator"
   | "updated"

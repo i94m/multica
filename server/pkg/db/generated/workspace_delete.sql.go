@@ -143,17 +143,6 @@ func (q *Queries) DeleteWorkspaceAdministration(ctx context.Context, workspaceID
 	return err
 }
 
-const deleteWorkspaceAgentRoles = `-- name: DeleteWorkspaceAgentRoles :exec
-DELETE FROM agent_role WHERE agent_role.workspace_id = $1
-`
-
-// Roles have no workspace FK, so teardown removes them explicitly. Global
-// roles (workspace_id IS NULL) deliberately survive every workspace delete.
-func (q *Queries) DeleteWorkspaceAgentRoles(ctx context.Context, workspaceID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteWorkspaceAgentRoles, workspaceID)
-	return err
-}
-
 const deleteWorkspaceAgents = `-- name: DeleteWorkspaceAgents :exec
 DELETE FROM agent WHERE agent.workspace_id = $1
 `
@@ -403,9 +392,6 @@ ws_labels AS MATERIALIZED (
 ws_skills AS MATERIALIZED (
     SELECT id FROM skill WHERE workspace_id = $1
 ),
-ws_agent_roles AS MATERIALIZED (
-    SELECT id FROM agent_role WHERE workspace_id = $1
-),
 ws_squads AS MATERIALIZED (
     SELECT id FROM squad WHERE workspace_id = $1
 ),
@@ -536,11 +522,6 @@ deleted_agent_skills AS (
     DELETE FROM agent_skill
     WHERE agent_id IN (SELECT id FROM ws_agents)
        OR skill_id IN (SELECT id FROM ws_skills)
-),
-deleted_agent_role_skills AS (
-    DELETE FROM agent_role_skill
-    WHERE skill_id IN (SELECT id FROM ws_skills)
-       OR role_id IN (SELECT id FROM ws_agent_roles)
 ),
 deleted_skill_files AS (
     DELETE FROM skill_file

@@ -1902,10 +1902,6 @@ func (h *Handler) deleteWorkspaceDataTimed(ctx context.Context, wsID pgtype.UUID
 			run:  func() error { return qtx.DeleteWorkspaceSquadsAndSkills(ctx, wsID) },
 		},
 		{
-			name: "agent roles",
-			run:  func() error { return qtx.DeleteWorkspaceAgentRoles(ctx, wsID) },
-		},
-		{
 			name: "delete plugin data",
 			run:  func() error { return qtx.DeleteWorkspacePluginData(ctx, wsID) },
 		},

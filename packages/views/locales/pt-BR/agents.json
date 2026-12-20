@@ -65,9 +65,7 @@
     "model": "Modelo",
     "created": "Criado",
     "owner": "Proprietário",
-    "access": "Acesso",
-    "role": "Função",
-    "no_role": "Sem função"
+    "access": "Acesso"
   },
   "row": {
     "you": "Você",
@@ -177,9 +175,7 @@
     "rename_title": "Renomear agente",
     "rename_required": "O nome é obrigatório",
     "description_placeholder": "O que este agente faz?",
-    "cancel": "Cancelar",
-    "save": "Salvar",
-    "section_role_instructions": "Função e instruções"
+    "cancel": "Cancelar"
   },
   "overview": {
     "attention_queued_one": "{{count}} execução está na fila enquanto o runtime está indisponível.",
@@ -729,11 +725,6 @@
       "add_dialog_confirm_other": "Adicionar {{count}} skills",
       "add_dialog_cancel": "Cancelar",
       "add_failed_toast": "Falha ao adicionar skill",
-      "global_badge": "Global",
-      "global_hint": "Aplica-se automaticamente a todos os agentes",
-      "global_notice": "Skills globais aplicam-se automaticamente a todos os agentes e não podem ser desativadas aqui.",
-      "role_badge": "Incluída na função",
-      "role_hint": "Incluída na função deste agente. Para mudar este conjunto, altere a função no console da plataforma.",
       "restricted_hint": "Este agente continua usando, mas você não tem acesso."
     },
     "activity": {
@@ -1167,57 +1158,5 @@
     "partial_toast": "Atualizados: {{updated}}; com falha: {{failed}}. Seus dados foram mantidos para tentar de novo.",
     "unconfirmed_toast": "Não foi possível confirmar o resultado. Confira as variáveis de ambiente dos agentes antes de tentar de novo.",
     "apply_failed_toast": "Falha ao atualizar as variáveis de ambiente"
-  },
-  "role_select": {
-    "label": "Função",
-    "hint": "Ao escolher uma função, o prompt dela é carregado automaticamente em cada execução.",
-    "none": "Sem função",
-    "view_instructions": "Ver instruções da função",
-    "no_instructions": "Esta função não tem instruções.",
-    "skills_label": "Skills desta função",
-    "skills_empty": "Esta função não concede skills.",
-    "supplement_hint": "Seu prompt é acrescentado depois do prompt da função — use-o para as particularidades deste agente."
-  },
-  "roles": {
-    "title": "Funções",
-    "tagline": "Prompts compartilhados que vários agentes podem reutilizar.",
-    "new_role": "Nova função",
-    "loading": "Carregando funções...",
-    "empty_title": "Ainda não há funções",
-    "empty_description": "Crie uma função uma vez e selecione-a em qualquer agente.",
-    "create_title": "Nova função",
-    "edit_title": "Editar função",
-    "name": "Nome",
-    "name_placeholder": "ex.: Desenvolvedor frontend",
-    "scope": "Escopo",
-    "scope_workspace": "Este workspace",
-    "scope_global": "Todos os workspaces",
-    "scope_hint": "Funções globais ficam disponíveis em todos os workspaces. Funções de workspace só ficam disponíveis aqui.",
-    "scope_change_warning": "Salvar removerá esta função dos outros workspaces, incluindo as vinculações de agentes.",
-    "description": "Descrição",
-    "description_placeholder": "Resumo curto mostrado no seletor de funções",
-    "instructions": "Instruções da função",
-    "instructions_hint": "Estas instruções são adicionadas antes das instruções do próprio agente em cada execução.",
-    "global_badge": "Global",
-    "agent_count": "{{count}} agentes usam esta função",
-    "edit": "Editar",
-    "delete": "Excluir",
-    "delete_title": "Excluir função?",
-    "delete_description": "“{{name}}” é usada por {{count}} agentes. Eles mantêm as próprias instruções e deixarão de herdar esta função.",
-    "delete_confirm": "Excluir função",
-    "saved": "Função salva",
-    "deleted": "Função excluída",
-    "save_failed": "Não foi possível salvar a função",
-    "delete_failed": "Não foi possível excluir a função",
-    "name_required": "O nome é obrigatório",
-    "cancel": "Cancelar",
-    "save": "Salvar",
-    "saving": "Salvando...",
-    "skills_button": "Skills",
-    "skills_dialog_title": "Skills concedidas por esta função",
-    "skills_dialog_hint": "Todo agente vinculado a esta função recebe estas skills automaticamente. Elas não podem ser desativadas por agente.",
-    "skills_dialog_empty": "Ainda não há skills disponíveis.",
-    "skills_saved": "Skills da função salvas",
-    "skills_save_failed": "Não foi possível salvar as skills da função"
   }
 }
